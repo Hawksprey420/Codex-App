@@ -26,7 +26,8 @@ import {
   FileDown, 
   Eye,
   Trash2,
-  Edit2
+  Edit2,
+  Package
 } from 'lucide-react';
 import { MOCK_ITEMS } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
