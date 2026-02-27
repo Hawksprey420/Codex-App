@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "projector",
+      "description": "Digital Projector",
+      "imageUrl": "https://images.unsplash.com/photo-1588008121458-49781754fbf6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxwcm9qZWN0b3IlMjBlbGVjdHJvbmljc3xlbnwwfHx8fDE3NzIyMDg0MzB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "projector electronics"
+    },
+    {
+      "id": "chair",
+      "description": "Office Chair",
+      "imageUrl": "https://images.unsplash.com/photo-1688578735427-994ecdea3ea4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxvZmZpY2UlMjBjaGFpcnxlbnwwfHx8fDE3NzIxMzczNDR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "office chair"
+    },
+    {
+      "id": "speaker",
+      "description": "Portable Speaker",
+      "imageUrl": "https://images.unsplash.com/photo-1718553404511-65453ab560c0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxhdWRpbyUyMHNwZWFrZXJ8ZW58MHx8fHwxNzcyMjA4NDMwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "audio speaker"
+    },
+    {
+      "id": "laptop",
+      "description": "Student Laptop",
+      "imageUrl": "https://images.unsplash.com/photo-1542393545-10f5cde2c810?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxsYXB0b3AlMjBjb21wdXRlcnxlbnwwfHx8fDE3NzIyMDg0MzB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "laptop computer"
+    }
+  ]
 }
