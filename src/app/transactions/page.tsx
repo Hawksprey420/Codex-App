@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -54,7 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -121,11 +120,11 @@ export default function TransactionsPage() {
     const newTransaction = {
       itemId: values.itemId,
       itemName: selectedItem.name,
-      type: values.type,
-      quantity: values.quantity,
-      userId: user.uid,
+      transactionType: values.type, // Aligned with backend.json property title
+      quantityAffected: values.quantity, // Aligned with backend.json property title
+      performedByUserId: user.uid, // Required for security rules identity check
       userName: user.displayName || user.email || "Unknown User",
-      timestamp: new Date().toISOString(),
+      transactionDate: new Date().toISOString(), // Aligned with backend.json property title
       notes: values.notes || "",
     };
 
@@ -261,9 +260,8 @@ export default function TransactionsPage() {
                       <FormItem>
                         <FormLabel>Notes</FormLabel>
                         <FormControl>
-                          <Textarea 
+                          <Input 
                             placeholder="Add details (e.g., borrower name, event name, or reason for adjustment)" 
-                            className="resize-none"
                             {...field} 
                           />
                         </FormControl>
@@ -321,44 +319,51 @@ export default function TransactionsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTransactions.map((tx) => (
-                    <TableRow key={tx.id} className="hover:bg-accent/10">
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        #{tx.id.slice(-6).toUpperCase()}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className={`p-1.5 rounded-full ${
-                            tx.type === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
-                            tx.type === 'Adjust' ? 'bg-gray-100 text-gray-600' : 
-                            tx.type === 'Dispose' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
-                          }`}>
-                            {tx.quantity < 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                  {filteredTransactions.map((tx) => {
+                    // Extract data based on potential different naming conventions in existing docs vs schema
+                    const type = tx.transactionType || tx.type;
+                    const quantity = tx.quantityAffected || tx.quantity;
+                    const date = tx.transactionDate || tx.timestamp;
+
+                    return (
+                      <TableRow key={tx.id} className="hover:bg-accent/10">
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          #{tx.id.slice(-6).toUpperCase()}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <div className={`p-1.5 rounded-full ${
+                              type === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
+                              type === 'Adjust' ? 'bg-gray-100 text-gray-600' : 
+                              type === 'Dispose' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
+                            }`}>
+                              {quantity < 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                            </div>
+                            <span className="text-sm font-medium">{type}</span>
                           </div>
-                          <span className="text-sm font-medium">{tx.type}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium">{tx.itemName}</span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={tx.quantity > 0 ? 'default' : 'secondary'} className={tx.quantity > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
-                          {tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm">{tx.userName}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {mounted && tx.timestamp ? new Date(tx.timestamp).toLocaleString() : '...'}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-xs italic text-muted-foreground line-clamp-1 max-w-[200px]">{tx.notes}</span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium">{tx.itemName}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={quantity > 0 ? 'default' : 'secondary'} className={quantity > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
+                            {quantity > 0 ? `+${quantity}` : quantity}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm">{tx.userName}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-xs text-muted-foreground whitespace-nowrap">
+                            {mounted && date ? new Date(date).toLocaleString() : '...'}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-xs italic text-muted-foreground line-clamp-1 max-w-[200px]">{tx.notes}</span>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
               {filteredTransactions.length === 0 && (
