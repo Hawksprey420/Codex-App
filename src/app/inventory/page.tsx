@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -29,14 +29,19 @@ import {
   Trash2,
   Edit2,
   Package,
-  Loader2
+  Loader2,
+  Check
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem
 } from '@/components/ui/dropdown-menu';
 import {
   Dialog,
@@ -70,6 +75,7 @@ import { InventoryItem, ItemCondition } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 const itemSchema = z.object({
   name: z.string().min(2, { message: "Item name must be at least 2 characters." }),
@@ -87,6 +93,8 @@ export default function InventoryPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [conditionFilter, setConditionFilter] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   
   const itemsRef = useMemoFirebase(() => {
@@ -95,6 +103,13 @@ export default function InventoryPage() {
   }, [firestore, user]);
 
   const { data: items, isLoading } = useCollection<InventoryItem>(itemsRef);
+
+  // Derived categories for the filter
+  const categories = useMemo(() => {
+    if (!items) return [];
+    const cats = new Set(items.map(item => item.category));
+    return Array.from(cats).sort();
+  }, [items]);
 
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
@@ -109,11 +124,17 @@ export default function InventoryPage() {
     },
   });
 
-  const filteredItems = items?.filter(item => 
-    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.location.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  const filteredItems = items?.filter(item => {
+    const matchesSearch = 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.location.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
+    const matchesCondition = conditionFilter === 'all' || item.statusCondition === conditionFilter;
+
+    return matchesSearch && matchesCategory && matchesCondition;
+  }) || [];
 
   function onSubmit(values: ItemFormValues) {
     if (!itemsRef) return;
@@ -148,6 +169,8 @@ export default function InventoryPage() {
       description: "The item has been removed from inventory.",
     });
   };
+
+  const activeFiltersCount = (categoryFilter !== 'all' ? 1 : 0) + (conditionFilter !== 'all' ? 1 : 0);
 
   return (
     <DashboardLayout>
@@ -305,9 +328,48 @@ export default function InventoryPage() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="h-10 gap-2 border-muted-foreground/20">
-                <Filter className="h-4 w-4" /> Filters
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn("h-10 gap-2 border-muted-foreground/20", activeFiltersCount > 0 && "bg-primary/5 border-primary/30")}>
+                    <Filter className="h-4 w-4" /> 
+                    Filters
+                    {activeFiltersCount > 0 && (
+                      <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        {activeFiltersCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <DropdownMenuRadioItem value="all">All Categories</DropdownMenuRadioItem>
+                    {categories.map(cat => (
+                      <DropdownMenuRadioItem key={cat} value={cat}>{cat}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Filter by Condition</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={conditionFilter} onValueChange={setConditionFilter}>
+                    <DropdownMenuRadioItem value="all">All Conditions</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Good">Good</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Fair">Fair</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Poor">Poor</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Damaged">Damaged</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    className="text-center justify-center font-medium text-primary"
+                    onClick={() => {
+                      setCategoryFilter('all');
+                      setConditionFilter('all');
+                    }}
+                  >
+                    Reset Filters
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </CardHeader>
@@ -406,8 +468,12 @@ export default function InventoryPage() {
               {filteredItems.length === 0 && (
                 <div className="p-12 text-center">
                   <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No items found matching your search.</p>
-                  <Button variant="link" onClick={() => setSearchTerm('')}>Clear search filters</Button>
+                  <p className="text-muted-foreground font-medium">No items found matching your filters.</p>
+                  <Button variant="link" onClick={() => {
+                    setSearchTerm('');
+                    setCategoryFilter('all');
+                    setConditionFilter('all');
+                  }}>Clear all filters</Button>
                 </div>
               )}
             </>

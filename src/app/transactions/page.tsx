@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -53,7 +54,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/textarea";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuLabel, 
+  DropdownMenuRadioGroup, 
+  DropdownMenuRadioItem, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -61,6 +70,7 @@ import { useCollection, useFirestore, useMemoFirebase, useUser, addDocumentNonBl
 import { collection, doc } from 'firebase/firestore';
 import { InventoryItem, Transaction, TransactionType } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const transactionSchema = z.object({
   itemId: z.string().min(1, { message: "Please select an item." }),
@@ -75,6 +85,7 @@ export default function TransactionsPage() {
   const [mounted, setMounted] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
   const firestore = useFirestore();
   const { user } = useUser();
 
@@ -105,11 +116,17 @@ export default function TransactionsPage() {
     setMounted(true);
   }, []);
 
-  const filteredTransactions = transactions?.filter(tx => 
-    tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    tx.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    tx.id?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  const filteredTransactions = transactions?.filter(tx => {
+    const type = tx.transactionType || tx.type;
+    const matchesSearch = 
+      tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.id?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesType = typeFilter === 'all' || type === typeFilter;
+
+    return matchesSearch && matchesType;
+  }) || [];
 
   function onSubmit(values: TransactionFormValues) {
     if (!transactionsRef || !user) return;
@@ -120,18 +137,16 @@ export default function TransactionsPage() {
     const newTransaction = {
       itemId: values.itemId,
       itemName: selectedItem.name,
-      transactionType: values.type, // Aligned with backend.json property title
-      quantityAffected: values.quantity, // Aligned with backend.json property title
-      performedByUserId: user.uid, // Required for security rules identity check
+      transactionType: values.type, 
+      quantityAffected: values.quantity, 
+      performedByUserId: user.uid, 
       userName: user.displayName || user.email || "Unknown User",
-      transactionDate: new Date().toISOString(), // Aligned with backend.json property title
+      transactionDate: new Date().toISOString(),
       notes: values.notes || "",
     };
 
-    // 1. Log the transaction
     addDocumentNonBlocking(transactionsRef, newTransaction);
 
-    // 2. Update item quantity
     const itemDocRef = doc(firestore, 'items', values.itemId);
     const newQuantity = (selectedItem.quantity || 0) + values.quantity;
     
@@ -148,7 +163,6 @@ export default function TransactionsPage() {
     });
   }
 
-  // Helper to adjust default quantity based on type
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       if (name === 'type') {
@@ -292,9 +306,32 @@ export default function TransactionsPage() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="h-10 gap-2">
-                <Filter className="h-4 w-4" /> All Types
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn("h-10 gap-2", typeFilter !== 'all' && "bg-primary/5 border-primary/30")}>
+                    <Filter className="h-4 w-4" /> 
+                    {typeFilter === 'all' ? 'All Types' : typeFilter}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={typeFilter} onValueChange={setTypeFilter}>
+                    <DropdownMenuRadioItem value="all">All Types</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Borrow">Borrow</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Return">Return</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Issue-Use">Issue/Use</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Adjust">Adjust</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="Dispose">Dispose</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    className="text-center justify-center font-medium text-primary"
+                    onClick={() => setTypeFilter('all')}
+                  >
+                    Clear Filter
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </CardHeader>
@@ -320,7 +357,6 @@ export default function TransactionsPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredTransactions.map((tx) => {
-                    // Extract data based on potential different naming conventions in existing docs vs schema
                     const type = tx.transactionType || tx.type;
                     const quantity = tx.quantityAffected || tx.quantity;
                     const date = tx.transactionDate || tx.timestamp;
@@ -369,7 +405,11 @@ export default function TransactionsPage() {
               {filteredTransactions.length === 0 && (
                 <div className="p-12 text-center">
                   <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No transactions found.</p>
+                  <p className="text-muted-foreground font-medium">No transactions found matching your criteria.</p>
+                  <Button variant="link" onClick={() => {
+                    setSearchTerm('');
+                    setTypeFilter('all');
+                  }}>Reset search and filters</Button>
                 </div>
               )}
             </>
