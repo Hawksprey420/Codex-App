@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * INVENTIGOV SECURITY RULES - PROTOTYPING MODE
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset implements a Role-Based Access Control (RBAC) model using "Authorization Independence."
+     * Role assignments are stored in dedicated denormalized collections (/roles_admins, /roles_inventory_officers, etc.).
+     * This allows the rules to verify a user's permissions via simple existence checks, avoiding slow 
+     * data-fetching calls or dependency on the main User document's internal fields.
+     *
+     * DATA STRUCTURE:
+     * - /users/{userId}: Individual profiles.
+     * - /roles_.../{userId}: Membership-only collections for role verification.
+     * - /categories, /locations, /suppliers, /items, /transactions: Organizational asset data.
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Homogeneous Security: Asset data (items, categories, etc.) is readable by all signed-in users 
+     *    but writable only by authorized staff (Admins/Inventory Officers).
+     * 2. Denormalized Role Checks: We use exists() on role-specific collections to determine permissions.
+     * 3. Identity Enforcement: Critical fields like 'performedByUserId' in transactions and 'id' in user 
+     *    profiles are strictly validated against the authenticated user's UID.
+     * 4. Structural Segregation: User-specific data is kept under /users/{userId}, while organizational 
+     *    data resides in top-level root collections.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated with any provider. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the user's UID matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks if the user is a registered Admin via the denormalized roles collection. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid));
+    }
+
+    /** @description Checks if the user is an Inventory Officer via the denormalized roles collection. */
+    function isInventoryOfficer() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_inventory_officers/$(request.auth.uid));
+    }
+
+    // The 'isViewer' function was identified as unused. Removing it.
+    // /** @description Checks if the user is a Viewer/Auditor via the denormalized roles collection. */
+    // function isViewer() {
+    //   return isSignedIn() && exists(/databases/$(database)/documents/roles_viewers/$(request.auth.uid));
+    // }
+
+    /** @description Combined check for staff members authorized to modify inventory data. */
+    function isStaff() {
+      return isAdmin() || isInventoryOfficer();
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for User profiles. Users manage their own; Admins manage all.
+     * @path /users/{userId}
+     * @allow (create) if auth.uid == userId
+     * @deny (delete) if auth.uid == userId (Only Admins can delete users)
+     * @principle Ownership and Role-based access control.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if (isOwner(userId) || isAdmin()) && request.resource.data.id == userId;
+      allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Role management collections. Only Admins can modify memberships.
+     * @path /roles_admins/{userId}, /roles_inventory_officers/{userId}, /roles_viewers/{userId}
+     * @allow (get) if isSignedIn() (To verify own or others' roles in UI)
+     * @deny (create/update/delete) if !isAdmin()
+     * @principle Restricted administrative access for role assignment.
+     */
+    match /roles_admins/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /roles_inventory_officers/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /roles_viewers/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Inventory Master Data: Categories. Readable by all staff/viewers; writable by Staff.
+     * @path /categories/{categoryId}
+     * @allow (list) if isSignedIn()
+     * @deny (write) if !isStaff()
+     * @principle Public read for authenticated users with restricted staff-only writes.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff();
+      allow update, delete: if isStaff() && resource != null;
+    }
+
+    /**
+     * @description Inventory Master Data: Locations. Readable by all staff/viewers; writable by Staff.
+     * @path /locations/{locationId}
+     * @allow (list) if isSignedIn()
+     * @deny (write) if !isStaff()
+     * @principle Public read for authenticated users with restricted staff-only writes.
+     */
+    match /locations/{locationId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff();
+      allow update, delete: if isStaff() && resource != null;
+    }
+
+    /**
+     * @description Inventory Master Data: Suppliers. Readable by all staff/viewers; writable by Staff.
+     * @path /suppliers/{supplierId}
+     * @allow (list) if isSignedIn()
+     * @deny (write) if !isStaff()
+     * @principle Public read for authenticated users with restricted staff-only writes.
+     */
+    match /suppliers/{supplierId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff();
+      allow update, delete: if isStaff() && resource != null;
+    }
+
+    /**
+     * @description Main Inventory Items. Accessible by all authenticated users for viewing.
+     * @path /items/{itemId}
+     * @allow (create) if isStaff()
+     * @deny (update) if !isStaff()
+     * @principle Role-based write protection for organizational assets.
+     */
+    match /items/{itemId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff();
+      allow update, delete: if isStaff() && resource != null;
+    }
+
+    /**
+     * @description Inventory Transactions Log. Critical for auditability.
+     * @path /transactions/{transactionId}
+     * @allow (create) if isStaff() && request.resource.data.performedByUserId == request.auth.uid
+     * @deny (update) if request.resource.data.performedByUserId != resource.data.performedByUserId
+     * @principle Auditable logs with identity verification and relational integrity.
+     */
+    match /transactions/{transactionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff() && request.resource.data.performedByUserId == request.auth.uid;
+      allow update: if isStaff() && resource != null && request.resource.data.performedByUserId == resource.data.performedByUserId;
+      allow delete: if isAdmin() && resource != null;
+    }
+  }
+}
