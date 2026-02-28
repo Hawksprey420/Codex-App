@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -43,6 +43,12 @@ const usageData = [
 ];
 
 export default function DashboardPage() {
+  const [mounted, setMounted] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const lowStockItems = MOCK_ITEMS.filter(item => item.quantity < 10);
   const borrowedCount = MOCK_BORROW_RECORDS.filter(r => r.status === 'Borrowed').length;
   
@@ -175,7 +181,7 @@ export default function DashboardPage() {
                         {tx.userName} <span className="text-muted-foreground font-normal">{tx.type.toLowerCase()}ed</span> {tx.itemName}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {new Date(tx.timestamp).toLocaleString()}
+                        {mounted ? new Date(tx.timestamp).toLocaleString() : '...'}
                       </p>
                     </div>
                   </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -30,6 +30,12 @@ import {
 import { Input } from '@/components/ui/input';
 
 export default function TransactionsPage() {
+  const [mounted, setMounted] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
     <DashboardLayout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -107,7 +113,7 @@ export default function TransactionsPage() {
                   </TableCell>
                   <TableCell>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(tx.timestamp).toLocaleString()}
+                      {mounted ? new Date(tx.timestamp).toLocaleString() : '...'}
                     </span>
                   </TableCell>
                   <TableCell>
