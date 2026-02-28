@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -15,7 +16,8 @@ import {
   ArrowDownRight, 
   AlertTriangle, 
   RefreshCcw,
-  History
+  History,
+  Loader2
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -27,10 +29,12 @@ import {
   ResponsiveContainer,
   Cell
 } from 'recharts';
-import { MOCK_ITEMS, MOCK_TRANSACTIONS, MOCK_BORROW_RECORDS } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { InventoryItem, Transaction } from '@/lib/types';
 
 const usageData = [
   { name: 'Mon', usage: 12 },
@@ -44,13 +48,22 @@ const usageData = [
 
 export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
+  const firestore = useFirestore();
+  
+  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
+  const transactionsRef = useMemoFirebase(() => collection(firestore, 'transactions'), [firestore]);
+  
+  const { data: items, isLoading: itemsLoading } = useCollection<InventoryItem>(itemsRef);
+  const { data: transactions, isLoading: txLoading } = useCollection<Transaction>(transactionsRef);
   
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const lowStockItems = MOCK_ITEMS.filter(item => item.quantity < 10);
-  const borrowedCount = MOCK_BORROW_RECORDS.filter(r => r.status === 'Borrowed').length;
+  const lowStockItems = items?.filter(item => item.quantity < 10) || [];
+  const totalItems = items?.length || 0;
+  const categoriesCount = new Set(items?.map(i => i.category)).size;
+  const recentTx = transactions?.slice(0, 5) || [];
   
   return (
     <DashboardLayout>
@@ -61,8 +74,8 @@ export default function DashboardPage() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_ITEMS.length}</div>
-            <p className="text-xs text-muted-foreground">Across {new Set(MOCK_ITEMS.map(i => i.category)).size} categories</p>
+            <div className="text-2xl font-bold">{itemsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : totalItems}</div>
+            <p className="text-xs text-muted-foreground">Across {categoriesCount} categories</p>
           </CardContent>
         </Card>
         
@@ -72,7 +85,7 @@ export default function DashboardPage() {
             <History className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{borrowedCount}</div>
+            <div className="text-2xl font-bold">0</div>
             <p className="text-xs text-muted-foreground">Items out with students</p>
           </CardContent>
         </Card>
@@ -83,7 +96,7 @@ export default function DashboardPage() {
             <AlertTriangle className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{lowStockItems.length}</div>
+            <div className="text-2xl font-bold">{itemsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : lowStockItems.length}</div>
             <p className="text-xs text-orange-500 font-medium">Needs immediate attention</p>
           </CardContent>
         </Card>
@@ -94,8 +107,8 @@ export default function DashboardPage() {
             <RefreshCcw className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_TRANSACTIONS.length}</div>
-            <p className="text-xs text-muted-foreground">Transactions this week</p>
+            <div className="text-2xl font-bold">{txLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : transactions?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">Total logged transactions</p>
           </CardContent>
         </Card>
       </div>
@@ -133,24 +146,30 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {lowStockItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded bg-accent/50 flex items-center justify-center font-bold text-xs">
-                      {item.name.charAt(0)}
+              {itemsLoading ? (
+                <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+              ) : lowStockItems.length > 0 ? (
+                lowStockItems.slice(0, 5).map((item) => (
+                  <div key={item.id} className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded bg-accent/50 flex items-center justify-center font-bold text-xs">
+                        {item.name.charAt(0)}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium leading-none">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">{item.category}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium leading-none">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{item.category}</p>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
+                        {item.quantity} units
+                      </Badge>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
-                      {item.quantity} units
-                    </Badge>
-                  </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-sm text-center text-muted-foreground py-8">All stock levels are healthy.</p>
+              )}
               <Button asChild variant="outline" className="w-full mt-4">
                 <Link href="/inventory">View All Inventory</Link>
               </Button>
@@ -167,27 +186,33 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {MOCK_TRANSACTIONS.map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/30 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className={`p-2 rounded-full ${
-                      tx.type === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
-                      tx.type === 'Adjust' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-600'
-                    }`}>
-                      {tx.type === 'Borrow' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+              {txLoading ? (
+                <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+              ) : recentTx.length > 0 ? (
+                recentTx.map((tx) => (
+                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/30 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className={`p-2 rounded-full ${
+                        tx.type === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
+                        tx.type === 'Adjust' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-600'
+                      }`}>
+                        {tx.type === 'Borrow' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium leading-none">
+                          {tx.userName || 'Unknown User'} <span className="text-muted-foreground font-normal">{tx.type?.toLowerCase()}ed</span> {tx.itemName || 'Item'}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {mounted && tx.timestamp ? new Date(tx.timestamp).toLocaleString() : '...'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium leading-none">
-                        {tx.userName} <span className="text-muted-foreground font-normal">{tx.type.toLowerCase()}ed</span> {tx.itemName}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {mounted ? new Date(tx.timestamp).toLocaleString() : '...'}
-                      </p>
-                    </div>
+                    <Badge variant="outline">{tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}</Badge>
                   </div>
-                  <Badge variant="outline">{tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}</Badge>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-sm text-center text-muted-foreground py-8">No recent activity found.</p>
+              )}
             </div>
           </CardContent>
         </Card>

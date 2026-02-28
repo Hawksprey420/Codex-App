@@ -28,9 +28,9 @@ import {
   Eye,
   Trash2,
   Edit2,
-  Package
+  Package,
+  Loader2
 } from 'lucide-react';
-import { MOCK_ITEMS } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { 
   DropdownMenu, 
@@ -68,6 +68,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { InventoryItem, ItemCondition } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const itemSchema = z.object({
   name: z.string().min(2, { message: "Item name must be at least 2 characters." }),
@@ -82,10 +84,13 @@ const itemSchema = z.object({
 type ItemFormValues = z.infer<typeof itemSchema>;
 
 export default function InventoryPage() {
-  const [items, setItems] = useState<InventoryItem[]>(MOCK_ITEMS);
+  const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   
+  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
+  const { data: items, isLoading } = useCollection<InventoryItem>(itemsRef);
+
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
@@ -99,27 +104,26 @@ export default function InventoryPage() {
     },
   });
 
-  const filteredItems = items.filter(item => 
+  const filteredItems = items?.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.location.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  ) || [];
 
   function onSubmit(values: ItemFormValues) {
-    const newItem: InventoryItem = {
-      id: `itm-${Date.now()}`,
+    const newItem = {
       name: values.name,
       category: values.category,
       quantity: values.quantity,
       location: values.location,
       statusCondition: values.statusCondition as ItemCondition,
-      supplier: values.supplier,
-      cost: values.cost,
+      supplier: values.supplier || "",
+      cost: values.cost || 0,
       dateOfPurchase: new Date().toISOString(),
       last30DayUsage: 0,
     };
 
-    setItems([newItem, ...items]);
+    addDocumentNonBlocking(itemsRef, newItem);
     setIsAddDialogOpen(false);
     form.reset();
     
@@ -130,7 +134,8 @@ export default function InventoryPage() {
   }
 
   const handleDelete = (id: string) => {
-    setItems(items.filter(item => item.id !== id));
+    const docRef = doc(firestore, 'items', id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Item deleted",
       description: "The item has been removed from inventory.",
@@ -300,96 +305,105 @@ export default function InventoryPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-accent/30">
-              <TableRow>
-                <TableHead className="w-[80px]"></TableHead>
-                <TableHead className="font-semibold">Item Name</TableHead>
-                <TableHead className="font-semibold">Category</TableHead>
-                <TableHead className="font-semibold text-center">Stock</TableHead>
-                <TableHead className="font-semibold">Location</TableHead>
-                <TableHead className="font-semibold">Condition</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.map((item) => (
-                <TableRow key={item.id} className="hover:bg-accent/10 transition-colors group">
-                  <TableCell>
-                    <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border">
-                      {item.photoUrl ? (
-                        <Image 
-                          src={item.photoUrl} 
-                          alt={item.name} 
-                          width={48} 
-                          height={48} 
-                          className="object-cover"
-                          data-ai-hint="inventory item"
-                        />
-                      ) : (
-                        <Package className="h-5 w-5 text-muted-foreground" />
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{item.name}</span>
-                      <span className="text-xs text-muted-foreground">ID: {item.id}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-normal border-muted-foreground/30">
-                      {item.category}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <span className={`font-bold ${item.quantity < 10 ? 'text-orange-600' : ''}`}>
-                      {item.quantity}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm">{item.location}</span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className={`
-                      ${item.statusCondition === 'New' ? 'bg-green-50 text-green-700' : ''}
-                      ${item.statusCondition === 'Good' ? 'bg-blue-50 text-blue-700' : ''}
-                      ${item.statusCondition === 'Fair' ? 'bg-orange-50 text-orange-700' : ''}
-                      ${item.statusCondition === 'Poor' || item.statusCondition === 'Damaged' ? 'bg-red-50 text-red-700' : ''}
-                    `}>
-                      {item.statusCondition}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem className="gap-2">
-                          <Eye className="h-4 w-4" /> View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2">
-                          <Edit2 className="h-4 w-4" /> Edit Item
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(item.id)}>
-                          <Trash2 className="h-4 w-4" /> Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {filteredItems.length === 0 && (
-            <div className="p-12 text-center">
-              <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-              <p className="text-muted-foreground font-medium">No items found matching your search.</p>
-              <Button variant="link" onClick={() => setSearchTerm('')}>Clear search filters</Button>
+          {isLoading ? (
+            <div className="p-12 flex flex-col items-center justify-center text-muted-foreground">
+              <Loader2 className="h-8 w-8 animate-spin mb-4" />
+              <p>Loading inventory...</p>
             </div>
+          ) : (
+            <>
+              <Table>
+                <TableHeader className="bg-accent/30">
+                  <TableRow>
+                    <TableHead className="w-[80px]"></TableHead>
+                    <TableHead className="font-semibold">Item Name</TableHead>
+                    <TableHead className="font-semibold">Category</TableHead>
+                    <TableHead className="font-semibold text-center">Stock</TableHead>
+                    <TableHead className="font-semibold">Location</TableHead>
+                    <TableHead className="font-semibold">Condition</TableHead>
+                    <TableHead className="w-[50px]"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredItems.map((item) => (
+                    <TableRow key={item.id} className="hover:bg-accent/10 transition-colors group">
+                      <TableCell>
+                        <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border">
+                          {item.photoUrl ? (
+                            <Image 
+                              src={item.photoUrl} 
+                              alt={item.name} 
+                              width={48} 
+                              height={48} 
+                              className="object-cover"
+                              data-ai-hint="inventory item"
+                            />
+                          ) : (
+                            <Package className="h-5 w-5 text-muted-foreground" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{item.name}</span>
+                          <span className="text-xs text-muted-foreground">ID: {item.id}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-normal border-muted-foreground/30">
+                          {item.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className={`font-bold ${item.quantity < 10 ? 'text-orange-600' : ''}`}>
+                          {item.quantity}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm">{item.location}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className={`
+                          ${item.statusCondition === 'New' ? 'bg-green-50 text-green-700' : ''}
+                          ${item.statusCondition === 'Good' ? 'bg-blue-50 text-blue-700' : ''}
+                          ${item.statusCondition === 'Fair' ? 'bg-orange-50 text-orange-700' : ''}
+                          ${item.statusCondition === 'Poor' || item.statusCondition === 'Damaged' ? 'bg-red-50 text-red-700' : ''}
+                        `}>
+                          {item.statusCondition}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem className="gap-2">
+                              <Eye className="h-4 w-4" /> View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2">
+                              <Edit2 className="h-4 w-4" /> Edit Item
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(item.id)}>
+                              <Trash2 className="h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {filteredItems.length === 0 && (
+                <div className="p-12 text-center">
+                  <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
+                  <p className="text-muted-foreground font-medium">No items found matching your search.</p>
+                  <Button variant="link" onClick={() => setSearchTerm('')}>Clear search filters</Button>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
