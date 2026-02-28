@@ -32,7 +32,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { InventoryItem, Transaction } from '@/lib/types';
 
@@ -48,10 +48,18 @@ const usageData = [
 
 export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
+  const { user } = useUser();
   const firestore = useFirestore();
   
-  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
-  const transactionsRef = useMemoFirebase(() => collection(firestore, 'transactions'), [firestore]);
+  const itemsRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'items');
+  }, [firestore, user]);
+
+  const transactionsRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'transactions');
+  }, [firestore, user]);
   
   const { data: items, isLoading: itemsLoading } = useCollection<InventoryItem>(itemsRef);
   const { data: transactions, isLoading: txLoading } = useCollection<Transaction>(transactionsRef);

@@ -68,7 +68,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { InventoryItem, ItemCondition } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 
 const itemSchema = z.object({
@@ -85,10 +85,15 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 
 export default function InventoryPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   
-  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
+  const itemsRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'items');
+  }, [firestore, user]);
+
   const { data: items, isLoading } = useCollection<InventoryItem>(itemsRef);
 
   const form = useForm<ItemFormValues>({
@@ -111,6 +116,8 @@ export default function InventoryPage() {
   ) || [];
 
   function onSubmit(values: ItemFormValues) {
+    if (!itemsRef) return;
+
     const newItem = {
       name: values.name,
       category: values.category,

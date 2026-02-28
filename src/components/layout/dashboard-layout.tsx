@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -11,7 +12,8 @@ import {
   LogOut,
   Bell,
   Menu,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -35,9 +37,11 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Role } from "@/lib/types";
+import { useUser, useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
 
 const NAVIGATION = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -50,7 +54,31 @@ const NAVIGATION = [
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const [currentRole, setCurrentRole] = React.useState<Role>('Admin');
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) return null;
 
   return (
     <SidebarProvider>
@@ -130,7 +158,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <AvatarImage src="" />
                       <AvatarFallback className="bg-primary/10 text-primary text-[10px]">SG</AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium hidden sm:inline-block">SG Admin</span>
+                    <span className="text-sm font-medium hidden sm:inline-block">{user.isAnonymous ? 'Guest User' : user.displayName || 'SG Admin'}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
@@ -139,7 +167,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <DropdownMenuItem>Profile Settings</DropdownMenuItem>
                   <DropdownMenuItem>Team Access</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive">
+                  <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Log out
                   </DropdownMenuItem>
