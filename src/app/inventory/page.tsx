@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -30,7 +30,11 @@ import {
   Edit2,
   Package,
   Loader2,
-  Check
+  Calendar,
+  Building,
+  DollarSign,
+  History,
+  Info
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -67,15 +71,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import Image from 'next/image';
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { InventoryItem, ItemCondition } from '@/lib/types';
+import { InventoryItem, ItemCondition, Transaction } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { collection, doc, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
 const itemSchema = z.object({
   name: z.string().min(2, { message: "Item name must be at least 2 characters." }),
@@ -85,6 +97,7 @@ const itemSchema = z.object({
   statusCondition: z.enum(["New", "Good", "Fair", "Poor", "Damaged"]),
   supplier: z.string().optional(),
   cost: z.coerce.number().optional(),
+  warrantyEndDate: z.string().optional(),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -92,11 +105,18 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 export default function InventoryPage() {
   const firestore = useFirestore();
   const { user } = useUser();
+  const [mounted, setMounted] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [conditionFilter, setConditionFilter] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [itemToEdit, setItemToEdit] = useState<InventoryItem | null>(null);
+  const [itemToView, setItemToView] = useState<InventoryItem | null>(null);
   
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const itemsRef = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, 'items');
@@ -104,7 +124,14 @@ export default function InventoryPage() {
 
   const { data: items, isLoading } = useCollection<InventoryItem>(itemsRef);
 
-  // Derived categories for the filter
+  // Fetch transactions for selected item
+  const selectedItemTxQuery = useMemoFirebase(() => {
+    if (!user || !itemToView) return null;
+    return query(collection(firestore, 'transactions'), where('itemId', '==', itemToView.id));
+  }, [firestore, user, itemToView]);
+
+  const { data: itemTransactions, isLoading: txLoading } = useCollection<Transaction>(selectedItemTxQuery);
+
   const categories = useMemo(() => {
     if (!items) return [];
     const cats = new Set(items.map(item => item.category));
@@ -121,8 +148,36 @@ export default function InventoryPage() {
       statusCondition: "New",
       supplier: "",
       cost: 0,
+      warrantyEndDate: "",
     },
   });
+
+  // Reset form when editing
+  useEffect(() => {
+    if (itemToEdit) {
+      form.reset({
+        name: itemToEdit.name,
+        category: itemToEdit.category,
+        quantity: itemToEdit.quantity,
+        location: itemToEdit.location,
+        statusCondition: itemToEdit.statusCondition,
+        supplier: itemToEdit.supplier || "",
+        cost: itemToEdit.cost || 0,
+        warrantyEndDate: itemToEdit.warrantyEndDate || "",
+      });
+    } else {
+      form.reset({
+        name: "",
+        category: "",
+        quantity: 1,
+        location: "",
+        statusCondition: "New",
+        supplier: "",
+        cost: 0,
+        warrantyEndDate: "",
+      });
+    }
+  }, [itemToEdit, form]);
 
   const filteredItems = items?.filter(item => {
     const matchesSearch = 
@@ -139,26 +194,31 @@ export default function InventoryPage() {
   function onSubmit(values: ItemFormValues) {
     if (!itemsRef) return;
 
-    const newItem = {
-      name: values.name,
-      category: values.category,
-      quantity: values.quantity,
-      location: values.location,
-      statusCondition: values.statusCondition as ItemCondition,
-      supplier: values.supplier || "",
-      cost: values.cost || 0,
-      dateOfPurchase: new Date().toISOString(),
-      last30DayUsage: 0,
-    };
-
-    addDocumentNonBlocking(itemsRef, newItem);
+    if (itemToEdit) {
+      const docRef = doc(firestore, 'items', itemToEdit.id);
+      updateDocumentNonBlocking(docRef, {
+        ...values,
+      });
+      toast({
+        title: "Item updated",
+        description: `${values.name} has been updated.`,
+      });
+      setItemToEdit(null);
+    } else {
+      const newItem = {
+        ...values,
+        dateOfPurchase: new Date().toISOString(),
+        last30DayUsage: 0,
+      };
+      addDocumentNonBlocking(itemsRef, newItem);
+      toast({
+        title: "Item added",
+        description: `${values.name} has been added to the inventory.`,
+      });
+    }
+    
     setIsAddDialogOpen(false);
     form.reset();
-    
-    toast({
-      title: "Item added",
-      description: `${values.name} has been added to the inventory.`,
-    });
   }
 
   const handleDelete = (id: string) => {
@@ -184,7 +244,14 @@ export default function InventoryPage() {
             <FileDown className="h-4 w-4" /> Export
           </Button>
           
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <Dialog open={isAddDialogOpen || !!itemToEdit} onOpenChange={(open) => {
+            if (!open) {
+              setIsAddDialogOpen(false);
+              setItemToEdit(null);
+            } else {
+              setIsAddDialogOpen(true);
+            }
+          }}>
             <DialogTrigger asChild>
               <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
                 <Plus className="h-4 w-4" /> Add Item
@@ -192,9 +259,9 @@ export default function InventoryPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>Add New Inventory Item</DialogTitle>
+                <DialogTitle>{itemToEdit ? 'Edit Item' : 'Add New Inventory Item'}</DialogTitle>
                 <DialogDescription>
-                  Enter the details of the new asset below.
+                  {itemToEdit ? 'Update the details for this asset.' : 'Enter the details of the new asset below.'}
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
@@ -259,7 +326,7 @@ export default function InventoryPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Condition</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select condition" />
@@ -306,7 +373,9 @@ export default function InventoryPage() {
                     />
                   </div>
                   <DialogFooter className="pt-4">
-                    <Button type="submit" className="w-full">Save Item</Button>
+                    <Button type="submit" className="w-full">
+                      {itemToEdit ? 'Save Changes' : 'Save Item'}
+                    </Button>
                   </DialogFooter>
                 </form>
               </Form>
@@ -415,7 +484,7 @@ export default function InventoryPage() {
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium">{item.name}</span>
-                          <span className="text-xs text-muted-foreground">ID: {item.id}</span>
+                          <span className="text-xs text-muted-foreground">ID: {item.id.slice(-6).toUpperCase()}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -449,10 +518,10 @@ export default function InventoryPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="gap-2">
+                            <DropdownMenuItem className="gap-2" onClick={() => setItemToView(item)}>
                               <Eye className="h-4 w-4" /> View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2">
+                            <DropdownMenuItem className="gap-2" onClick={() => setItemToEdit(item)}>
                               <Edit2 className="h-4 w-4" /> Edit Item
                             </DropdownMenuItem>
                             <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(item.id)}>
@@ -480,6 +549,162 @@ export default function InventoryPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Item Details Sheet */}
+      <Sheet open={!!itemToView} onOpenChange={(open) => !open && setItemToView(null)}>
+        <SheetContent className="sm:max-w-[600px] overflow-y-auto">
+          {itemToView && (
+            <>
+              <SheetHeader className="mb-6">
+                <SheetTitle className="text-2xl flex items-center gap-2">
+                  <Info className="h-6 w-6 text-primary" />
+                  Item Information
+                </SheetTitle>
+                <SheetDescription>
+                  Full profile and activity log for {itemToView.name}
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="space-y-8">
+                <div className="flex flex-col md:flex-row gap-6">
+                  <div className="w-full md:w-1/3 aspect-square rounded-xl bg-accent/30 flex items-center justify-center overflow-hidden border">
+                    {itemToView.photoUrl ? (
+                      <Image 
+                        src={itemToView.photoUrl} 
+                        alt={itemToView.name} 
+                        width={200} 
+                        height={200} 
+                        className="object-cover w-full h-full"
+                      />
+                    ) : (
+                      <Package className="h-12 w-12 text-muted-foreground/40" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-4">
+                    <div>
+                      <h3 className="text-xl font-bold">{itemToView.name}</h3>
+                      <Badge variant="outline" className="mt-1">{itemToView.category}</Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground uppercase font-semibold">Stock Status</p>
+                        <p className={`text-lg font-bold ${itemToView.quantity < 10 ? 'text-orange-600' : 'text-green-600'}`}>
+                          {itemToView.quantity} units
+                        </p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground uppercase font-semibold">Condition</p>
+                        <Badge variant="secondary">{itemToView.statusCondition}</Badge>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Building className="h-4 w-4" />
+                      <span>{itemToView.location}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <DollarSign className="h-4 w-4 text-primary" />
+                      Procurement Info
+                    </h4>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Initial Cost</span>
+                        <span className="font-medium">{itemToView.cost ? `$${itemToView.cost.toLocaleString()}` : 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Supplier</span>
+                        <span className="font-medium">{itemToView.supplier || 'Not specified'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Purchase Date</span>
+                        <span className="font-medium">
+                          {mounted && itemToView.dateOfPurchase ? new Date(itemToView.dateOfPurchase).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-primary" />
+                      Maintenance
+                    </h4>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Warranty Until</span>
+                        <span className="font-medium text-orange-600">
+                          {mounted && itemToView.warrantyEndDate ? new Date(itemToView.warrantyEndDate).toLocaleDateString() : 'Expired/None'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Usage (30d)</span>
+                        <span className="font-medium">{itemToView.last30DayUsage} times used</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <History className="h-4 w-4 text-primary" />
+                    Transaction History
+                  </h4>
+                  
+                  {txLoading ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : itemTransactions && itemTransactions.length > 0 ? (
+                    <div className="space-y-3">
+                      {itemTransactions.slice(0, 5).map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-accent/20 border border-accent/30">
+                          <div className="flex items-center gap-3">
+                            <Badge variant="outline" className="h-6 text-[10px]">
+                              {tx.transactionType || tx.type}
+                            </Badge>
+                            <div>
+                              <p className="text-sm font-medium leading-none">{tx.userName}</p>
+                              <p className="text-[10px] text-muted-foreground mt-1">
+                                {mounted && (tx.transactionDate || tx.timestamp) ? new Date(tx.transactionDate || tx.timestamp!).toLocaleString() : '...'}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge className={tx.quantityAffected! > 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}>
+                            {tx.quantityAffected! > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-center text-muted-foreground py-8">No transaction logs for this item yet.</p>
+                  )}
+                </div>
+
+                <div className="pt-6 flex gap-3">
+                  <Button className="flex-1 gap-2" variant="outline" onClick={() => {
+                    setItemToEdit(itemToView);
+                    setItemToView(null);
+                  }}>
+                    <Edit2 className="h-4 w-4" /> Edit Profile
+                  </Button>
+                  <Button className="flex-1 gap-2 bg-primary" onClick={() => setItemToView(null)}>
+                    Done
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </DashboardLayout>
   );
 }
