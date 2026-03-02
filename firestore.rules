@@ -46,9 +46,11 @@ service cloud.firestore {
 
     /**
      * @description Rules for User profiles. Users manage their own; Admins manage all.
+     * PROTOTYPE: Allow all signed-in users to list profiles to facilitate role management testing.
      */
     match /users/{userId} {
-      allow get, list: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isSignedIn(); 
       allow create: if (isOwner(userId) || isAdmin()) && request.resource.data.id == userId;
       allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.id == resource.data.id;
       allow delete: if isAdmin() && resource != null;
