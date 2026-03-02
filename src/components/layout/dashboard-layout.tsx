@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -11,7 +12,10 @@ import {
   LogOut,
   Bell,
   ChevronRight,
-  Loader2
+  Loader2,
+  Shield,
+  ShieldCheck,
+  User as UserIcon
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -37,9 +41,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Role } from "@/lib/types";
-import { useUser, useAuth } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAVIGATION = [
@@ -55,8 +59,45 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
-  const [currentRole, setCurrentRole] = React.useState<Role>('Admin');
+
+  // Fetch real-time role status from denormalized collections
+  const adminRef = useMemoFirebase(() => user ? doc(firestore, 'roles_admins', user.uid) : null, [firestore, user]);
+  const officerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_inventory_officers', user.uid) : null, [firestore, user]);
+  const viewerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_viewers', user.uid) : null, [firestore, user]);
+
+  const { data: adminDoc } = useDoc(adminRef);
+  const { data: officerDoc } = useDoc(officerRef);
+  const { data: viewerDoc } = useDoc(viewerRef);
+
+  // Determine current display role
+  const displayRoles = React.useMemo(() => {
+    const r = [];
+    if (adminDoc) r.push('Admin');
+    if (officerDoc) r.push('Officer');
+    if (viewerDoc) r.push('Viewer');
+    return r.length > 0 ? r.join(', ') : 'No Role';
+  }, [adminDoc, officerDoc, viewerDoc]);
+
+  // Ensure user profile exists in Firestore
+  React.useEffect(() => {
+    if (user && firestore) {
+      const userRef = doc(firestore, 'users', user.uid);
+      getDoc(userRef).then(snap => {
+        if (!snap.exists()) {
+          const names = (user.displayName || "Guest User").split(' ');
+          setDocumentNonBlocking(userRef, {
+            id: user.uid,
+            firstName: names[0] || 'Guest',
+            lastName: names.slice(1).join(' ') || 'User',
+            email: user.email || 'anonymous@codex.app',
+            role: 'Viewer' // Display role in profile
+          }, { merge: true });
+        }
+      });
+    }
+  }, [user, firestore]);
 
   React.useEffect(() => {
     if (!isUserLoading && !user) {
@@ -112,22 +153,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </SidebarContent>
           <SidebarFooter className="p-4">
             <div className="bg-accent/50 p-4 rounded-xl border border-accent">
-              <p className="text-xs font-semibold text-accent-foreground mb-1 uppercase tracking-wider">Current Role</p>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{currentRole}</span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6">
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Switch Role</DropdownMenuLabel>
-                    <DropdownMenuItem onClick={() => setCurrentRole('Admin')}>Admin</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setCurrentRole('Inventory Officer')}>Inventory Officer</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setCurrentRole('Viewer')}>Viewer</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              <p className="text-xs font-semibold text-accent-foreground mb-2 uppercase tracking-wider">Access Level</p>
+              <div className="flex items-center gap-2">
+                {adminDoc ? <ShieldCheck className="h-4 w-4 text-primary" /> : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                <span className="text-sm font-bold truncate">{displayRoles}</span>
               </div>
             </div>
           </SidebarFooter>
@@ -139,7 +168,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <SidebarTrigger className="md:hidden" />
               <div className="hidden md:block">
                 <h2 className="text-lg font-semibold capitalize">
-                  {pathname.split('/').pop() || 'Dashboard'}
+                  {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
                 </h2>
               </div>
             </div>
@@ -156,16 +185,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Button variant="ghost" className="h-9 gap-2 pl-1 pr-2">
                     <Avatar className="h-7 w-7">
                       <AvatarImage src="" />
-                      <AvatarFallback className="bg-primary/10 text-primary text-[10px]">CX</AvatarFallback>
+                      <AvatarFallback className="bg-primary/10 text-primary text-[10px]">
+                        {user.displayName?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'U'}
+                      </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium hidden sm:inline-block">{user.isAnonymous ? 'Guest User' : user.displayName || 'Codex Admin'}</span>
+                    <span className="text-sm font-medium hidden sm:inline-block">
+                      {user.isAnonymous ? 'Guest User' : user.displayName || user.email?.split('@')[0]}
+                    </span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>My Account</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>Profile Settings</DropdownMenuItem>
-                  <DropdownMenuItem>Team Access</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/roles">Manage Access</Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
