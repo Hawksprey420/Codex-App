@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * INVENTIGOV SECURITY RULES - PROTOTYPING MODE
+     * CODEX SECURITY RULES - PROTOTYPING MODE
      *
      * CORE PHILOSOPHY:
      * This ruleset implements a Role-Based Access Control (RBAC) model using "Authorization Independence."

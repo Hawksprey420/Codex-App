@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -89,7 +88,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="bg-primary p-1.5 rounded-lg shadow-sm">
                 <Package className="h-6 w-6 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold tracking-tight">InventiGov</span>
+              <span className="text-xl font-bold tracking-tight">Codex</span>
             </Link>
           </SidebarHeader>
           <SidebarContent className="px-2">
@@ -156,9 +155,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Button variant="ghost" className="h-9 gap-2 pl-1 pr-2">
                     <Avatar className="h-7 w-7">
                       <AvatarImage src="" />
-                      <AvatarFallback className="bg-primary/10 text-primary text-[10px]">SG</AvatarFallback>
+                      <AvatarFallback className="bg-primary/10 text-primary text-[10px]">CX</AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium hidden sm:inline-block">{user.isAnonymous ? 'Guest User' : user.displayName || 'SG Admin'}</span>
+                    <span className="text-sm font-medium hidden sm:inline-block">{user.isAnonymous ? 'Guest User' : user.displayName || 'Codex Admin'}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">

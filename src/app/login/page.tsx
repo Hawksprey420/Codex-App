@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect } from 'react';
@@ -31,7 +30,7 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-primary text-primary-foreground shadow-lg mb-4">
             <Package className="h-8 w-8" />
           </div>
-          <h1 className="text-4xl font-extrabold tracking-tight">InventiGov</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight">Codex</h1>
           <p className="text-muted-foreground">Smart Inventory for Student Governments</p>
         </div>
 

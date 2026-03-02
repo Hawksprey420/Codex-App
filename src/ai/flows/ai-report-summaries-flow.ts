@@ -44,7 +44,7 @@ const aiReportSummariesPrompt = ai.definePrompt({
   name: 'aiReportSummariesPrompt',
   input: {schema: ReportSummariesInputSchema},
   output: {schema: ReportSummariesOutputSchema},
-  prompt: `You are an AI inventory advisor for a student government inventory system called InventiGov.
+  prompt: `You are an AI inventory advisor for a student government inventory system called Codex.
 Your task is to analyze the provided inventory report and generate a concise natural language summary of its key findings and trends.
 Highlight any important insights, anomalies, or actionable recommendations based on the data.
 
