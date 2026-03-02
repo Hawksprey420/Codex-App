@@ -10,7 +10,6 @@ import {
   Users,
   LogOut,
   Bell,
-  Menu,
   ChevronRight,
   Loader2
 } from "lucide-react";
@@ -27,7 +26,7 @@ import {
   SidebarInset
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/Avatar";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -41,6 +40,7 @@ import Link from "next/link";
 import { Role } from "@/lib/types";
 import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAVIGATION = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -81,7 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full overflow-hidden bg-background">
+      <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
         <Sidebar variant="inset" className="border-r">
           <SidebarHeader className="h-16 flex items-center px-6">
             <Link href="/" className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </SidebarFooter>
         </Sidebar>
 
-        <SidebarInset className="flex flex-col h-full">
+        <SidebarInset className="flex flex-col h-full bg-background">
           <header className="h-16 border-b bg-card flex items-center justify-between px-6 shrink-0">
             <div className="flex items-center gap-4">
               <SidebarTrigger className="md:hidden" />
@@ -145,6 +145,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
             
             <div className="flex items-center gap-4">
+              <ThemeToggle />
               <Button variant="ghost" size="icon" className="relative h-9 w-9">
                 <Bell className="h-5 w-5" />
                 <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-card" />
