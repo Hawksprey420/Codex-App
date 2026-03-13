@@ -1,17 +1,24 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { initiateAnonymousSignIn, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, ShieldCheck, Zap } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Package, ShieldCheck, Zap, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
   useEffect(() => {
     if (user && !isUserLoading) {
@@ -21,6 +28,17 @@ export default function LoginPage() {
 
   const handleQuickLogin = () => {
     initiateAnonymousSignIn(auth);
+  };
+
+  const handleEmailAuth = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return;
+
+    if (authMode === 'signin') {
+      initiateEmailSignIn(auth, email, password);
+    } else {
+      initiateEmailSignUp(auth, email, password);
+    }
   };
 
   return (
@@ -34,40 +52,89 @@ export default function LoginPage() {
           <p className="text-muted-foreground">Smart Inventory for Student Governments</p>
         </div>
 
-        <Card className="border-none shadow-xl">
-          <CardHeader>
-            <CardTitle>Welcome Back</CardTitle>
-            <CardDescription>Sign in to manage your organization's physical assets.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Button 
-              onClick={handleQuickLogin} 
-              className="w-full h-12 text-lg gap-2"
-              disabled={isUserLoading}
-            >
-              <Zap className="h-5 w-5 fill-current" />
-              {isUserLoading ? "Connecting..." : "Quick Access (Demo)"}
-            </Button>
-            
-            <div className="relative py-4">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-muted" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Coming Soon</span>
-              </div>
-            </div>
+        <Tabs defaultValue="signin" className="w-full" onValueChange={(v) => setAuthMode(v as 'signin' | 'signup')}>
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="signin">Sign In</TabsTrigger>
+            <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          </TabsList>
+          
+          <Card className="border-none shadow-xl">
+            <CardHeader>
+              <CardTitle>{authMode === 'signin' ? 'Welcome Back' : 'Create Account'}</CardTitle>
+              <CardDescription>
+                {authMode === 'signin' 
+                  ? "Sign in to manage your organization's physical assets." 
+                  : "Join Codex to start tracking inventory for your group."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleEmailAuth} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      placeholder="name@example.com" 
+                      className="pl-10"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      id="password" 
+                      type="password" 
+                      placeholder="••••••••" 
+                      className="pl-10"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full h-11 gap-2"
+                  disabled={isUserLoading}
+                >
+                  {authMode === 'signin' ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                  {isUserLoading ? "Authenticating..." : (authMode === 'signin' ? "Sign In" : "Sign Up")}
+                </Button>
+              </form>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Button variant="outline" disabled className="w-full">
-                Email Login
+              <div className="relative py-6">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-muted" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                </div>
+              </div>
+
+              <Button 
+                onClick={handleQuickLogin} 
+                variant="outline"
+                className="w-full h-11 gap-2 border-primary/20 hover:bg-primary/5"
+                disabled={isUserLoading}
+              >
+                <Zap className="h-4 w-4 text-primary fill-primary" />
+                Quick Access (Demo)
               </Button>
-              <Button variant="outline" disabled className="w-full">
-                SSO Login
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2">
+              <p className="text-xs text-center text-muted-foreground px-8">
+                By clicking continue, you agree to our Terms of Service and Privacy Policy.
+              </p>
+            </CardFooter>
+          </Card>
+        </Tabs>
 
         <div className="grid grid-cols-3 gap-4 text-center">
           <div className="space-y-1">
