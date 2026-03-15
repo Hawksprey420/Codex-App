@@ -7,34 +7,45 @@ import {
   CardContent, 
   CardHeader, 
   CardTitle, 
-  CardDescription,
-  CardFooter
+  CardDescription
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   Lightbulb, 
   Sparkles, 
-  AlertCircle, 
-  ArrowRight,
   RefreshCw,
-  CheckCircle2,
+  RotateCcw,
   Trash2,
-  RotateCcw
+  ArrowRight
 } from 'lucide-react';
-import { MOCK_ITEMS } from '@/lib/data';
 import { aiReorderDisposalRecommendations, AiReorderDisposalRecommendationsOutput } from '@/ai/flows/ai-reorder-disposal-recommendations';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { InventoryItem } from '@/lib/types';
 
 export default function AdvisorPage() {
   const [loading, setLoading] = useState(false);
   const [recommendations, setRecommendations] = useState<AiReorderDisposalRecommendationsOutput | null>(null);
+  
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const itemsRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'items');
+  }, [firestore, user]);
+
+  const { data: items } = useCollection<InventoryItem>(itemsRef);
 
   const generateRecommendations = async () => {
+    if (!items || items.length === 0) return;
+    
     setLoading(true);
     try {
-      // Map mock items to fit the AI flow input
-      const itemsForAi = MOCK_ITEMS.map(item => ({
+      // Map Firestore items to fit the AI flow input
+      const itemsForAi = items.map(item => ({
         id: item.id,
         name: item.name,
         quantity: item.quantity,
@@ -42,7 +53,7 @@ export default function AdvisorPage() {
         statusCondition: item.statusCondition,
         category: item.category,
         location: item.location,
-        last30DayUsage: item.last30DayUsage
+        last30DayUsage: item.last30DayUsage || 0
       }));
 
       const result = await aiReorderDisposalRecommendations({ items: itemsForAi });
@@ -54,6 +65,8 @@ export default function AdvisorPage() {
     }
   };
 
+  const hasNoItems = !items || items.length === 0;
+
   return (
     <DashboardLayout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -63,7 +76,7 @@ export default function AdvisorPage() {
         </div>
         <Button 
           onClick={generateRecommendations} 
-          disabled={loading}
+          disabled={loading || hasNoItems}
           className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -71,7 +84,25 @@ export default function AdvisorPage() {
         </Button>
       </div>
 
-      {!recommendations && !loading && (
+      {hasNoItems && (
+        <Card className="border-dashed bg-accent/20 border-2">
+          <CardContent className="flex flex-col items-center justify-center p-12 text-center">
+             <div className="h-16 w-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-6">
+              <Lightbulb className="h-8 w-8 text-primary" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2">No Items Found</h3>
+            <p className="text-muted-foreground max-w-md mb-8">
+              The AI Advisor needs inventory data to provide recommendations. 
+              Please add some items in the Inventory page first.
+            </p>
+            <Button asChild variant="outline">
+              <a href="/inventory">Go to Inventory</a>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {!recommendations && !loading && !hasNoItems && (
         <Card className="border-dashed bg-accent/20 border-2">
           <CardContent className="flex flex-col items-center justify-center p-12 text-center">
             <div className="h-16 w-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-6">
@@ -80,7 +111,7 @@ export default function AdvisorPage() {
             <h3 className="text-xl font-semibold mb-2">Ready to Optimize?</h3>
             <p className="text-muted-foreground max-w-md mb-8">
               Click the button above to let the AI analyze your item usage patterns, 
-              purchase history, and current stock levels to give you actionable advice.
+              purchase history, and current stock levels from your database.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-2xl">
               <div className="flex flex-col items-center gap-2">
