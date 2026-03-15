@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Package, ShieldCheck, Zap, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
+import { Package, ShieldCheck, Zap, Mail, Lock, UserPlus, LogIn, Info } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function LoginPage() {
@@ -122,7 +122,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 mb-4">
                 <Button 
                   onClick={handleGoogleLogin} 
                   variant="outline"
@@ -156,8 +156,15 @@ export default function LoginPage() {
                   disabled={isUserLoading}
                 >
                   <Zap className="h-4 w-4 text-primary fill-primary" />
-                  Quick
+                  Guest Access
                 </Button>
+              </div>
+
+              <div className="bg-accent/30 p-3 rounded-lg flex items-start gap-2 border border-accent">
+                <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <p className="text-[10px] text-muted-foreground leading-normal">
+                  <strong>Tip:</strong> Use Guest Access to instantly explore the dashboard without an account.
+                </p>
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
