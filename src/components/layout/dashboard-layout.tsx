@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -14,7 +15,9 @@ import {
   Loader2,
   Shield,
   ShieldCheck,
-  User as UserIcon
+  User as UserIcon,
+  AlertTriangle,
+  Clock
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -40,10 +43,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection } from "firebase/firestore";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { InventoryItem } from "@/lib/types";
 
 const NAVIGATION = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -61,16 +67,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
-  // Fetch real-time role status from denormalized collections
+  // Role checks
   const adminRef = useMemoFirebase(() => user ? doc(firestore, 'roles_admins', user.uid) : null, [firestore, user]);
   const officerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_inventory_officers', user.uid) : null, [firestore, user]);
   const viewerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_viewers', user.uid) : null, [firestore, user]);
 
-  const { data: adminDoc, isLoading: isAdminLoading } = useDoc(adminRef);
+  const { data: adminDoc } = useDoc(adminRef);
   const { data: officerDoc } = useDoc(officerRef);
   const { data: viewerDoc } = useDoc(viewerRef);
 
-  // Determine current display role
+  // Auto-notification for low stock
+  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
+  const { data: items } = useCollection<InventoryItem>(itemsRef);
+  const lowStockItems = React.useMemo(() => items?.filter(i => i.quantity < 10) || [], [items]);
+
   const displayRoles = React.useMemo(() => {
     const r = [];
     if (adminDoc) r.push('Admin');
@@ -79,7 +89,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return r.length > 0 ? r.join(', ') : 'No Role';
   }, [adminDoc, officerDoc, viewerDoc]);
 
-  // Ensure user profile exists in Firestore and handle bootstrap admin
+  // Bootstrap user
   React.useEffect(() => {
     if (user && firestore) {
       const userRef = doc(firestore, 'users', user.uid);
@@ -95,12 +105,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             email: user.email || 'anonymous@codex.app',
             role: isDaven ? 'Admin' : 'Viewer'
           }, { merge: true });
-        } else if (isDaven && snap.data()?.role !== 'Admin') {
-          updateDocumentNonBlocking(userRef, { role: 'Admin' });
         }
       });
 
-      // Bootstrap admin record if it's the specified email and doesn't exist
       if (isDaven) {
         const adminRoleRef = doc(firestore, 'roles_admins', user.uid);
         getDoc(adminRoleRef).then(snap => {
@@ -138,7 +145,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
-  // Filter navigation items based on admin status
   const filteredNavigation = NAVIGATION.filter(item => !item.adminOnly || adminDoc);
 
   return (
@@ -196,10 +202,47 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             
             <div className="flex items-center gap-4">
               <ThemeToggle />
-              <Button variant="ghost" size="icon" className="relative h-9 w-9">
-                <Bell className="h-5 w-5" />
-                <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-card" />
-              </Button>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative h-9 w-9">
+                    <Bell className="h-5 w-5" />
+                    {lowStockItems.length > 0 && (
+                      <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-card" />
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 p-0">
+                  <DropdownMenuLabel className="p-4 border-b">
+                    System Notifications
+                  </DropdownMenuLabel>
+                  <ScrollArea className="h-64">
+                    {lowStockItems.length > 0 ? (
+                      <div className="p-2 space-y-2">
+                        {lowStockItems.map(item => (
+                          <div key={item.id} className="p-3 rounded-lg bg-orange-50 border border-orange-100 flex items-start gap-3">
+                            <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-xs font-bold text-orange-900">Low Stock Alert</p>
+                              <p className="text-[11px] text-orange-800">{item.name} has only {item.quantity} units remaining.</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-8 text-center text-muted-foreground">
+                        <Clock className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                        <p className="text-xs">No active alerts</p>
+                      </div>
+                    )}
+                  </ScrollArea>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="p-3 justify-center text-xs font-bold text-primary" asChild>
+                    <Link href="/inventory">View Full Inventory</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <div className="h-8 w-px bg-border mx-1" />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
