@@ -2,7 +2,8 @@ export type Role = 'Admin' | 'Inventory Officer' | 'Viewer';
 
 export interface User {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   role: Role;
   email: string;
 }

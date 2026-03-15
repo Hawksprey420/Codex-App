@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -184,7 +183,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="h-9 gap-2 pl-1 pr-2">
                     <Avatar className="h-7 w-7">
-                      <AvatarImage src="" />
                       <AvatarFallback className="bg-primary/10 text-primary text-[10px]">
                         {user.displayName?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'U'}
                       </AvatarFallback>
@@ -197,7 +195,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>My Account</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>Profile Settings</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">Profile Settings</Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/roles">Manage Access</Link>
                   </DropdownMenuItem>
