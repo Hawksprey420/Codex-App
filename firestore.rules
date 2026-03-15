@@ -43,41 +43,50 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      allow get, list: if isSignedIn();
+      allow read: if isSignedIn();
       allow create, update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
     match /roles_admins/{userId} {
-      allow get, list: if isSignedIn();
+      allow read: if isSignedIn();
       // Explicit bootstrap for davenvillar@gmail.com plus general RBAC
-      allow create: if isSignedIn() && (
+      allow write: if isSignedIn() && (
         isAdmin() || 
         request.auth.token.email == "davenvillar@gmail.com" ||
         !exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid))
       );
-      allow update, delete: if isAdmin();
     }
 
     match /roles_inventory_officers/{userId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin() || isInventoryOfficer();
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || isInventoryOfficer();
     }
 
     match /roles_viewers/{userId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin() || isInventoryOfficer();
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || isInventoryOfficer();
     }
 
     match /items/{itemId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if canManageInventory();
+      allow read: if isSignedIn();
+      allow write: if canManageInventory();
     }
 
     match /transactions/{transactionId} {
-      allow get, list: if isSignedIn();
+      allow read: if isSignedIn();
       allow create: if canManageInventory() && request.resource.data.performedByUserId == request.auth.uid;
       allow update, delete: if isAdmin();
+    }
+
+    // Global catch-all for potential future collections like 'notifications'
+    match /{path=**}/notifications/{docId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    // Fallback for general testing/prototyping to prevent unexpected read crashes
+    match /{document=**} {
+      allow read: if isSignedIn();
     }
   }
 }
