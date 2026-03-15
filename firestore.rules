@@ -6,14 +6,8 @@ service cloud.firestore {
      * CODEX SECURITY RULES
      *
      * Core Philosophy:
-     * This ruleset implements a robust Role-Based Access Control (RBAC) model optimized for 
-     * performance and security. Authorization is decoupled from data content through the use 
-     * of dedicated "role collections," allowing for O(1) permission checks.
-     *
-     * Data Structure:
-     * - /users/{userId}: Private user data.
-     * - /roles_{roleName}/{userId}: Existence-based role flags.
-     * - /items, /categories, /locations, /suppliers, /transactions: System-wide inventory resources.
+     * This ruleset implements a robust Role-Based Access Control (RBAC) model.
+     * Authorization is decoupled through dedicated "role collections".
      */
 
     // --- Helper Functions ---
@@ -35,15 +29,15 @@ service cloud.firestore {
     }
 
     function isViewer() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_viewers/$(request.auth.uid));
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/roles_viewers/$(request.auth.uid)) || 
+        isAdmin() || 
+        isInventoryOfficer()
+      );
     }
 
     function canManageInventory() {
       return isAdmin() || isInventoryOfficer();
-    }
-
-    function canViewInventory() {
-      return isAdmin() || isInventoryOfficer() || isViewer() || isSignedIn(); // Allow all signed-in users for MVP demo
     }
 
     // --- Collection Rules ---
@@ -56,7 +50,9 @@ service cloud.firestore {
 
     match /roles_admins/{userId} {
       allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin() || !exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid)); // Allow first admin bootstrap
+      // Allow first admin bootstrap: if no admins exist, the first person to sign in can become one
+      allow create: if isSignedIn() && (isAdmin() || !exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid)));
+      allow update, delete: if isAdmin();
     }
 
     match /roles_inventory_officers/{userId} {
@@ -74,26 +70,10 @@ service cloud.firestore {
       allow create, update, delete: if canManageInventory();
     }
 
-    match /categories/{categoryId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if canManageInventory();
-    }
-
-    match /locations/{locationId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if canManageInventory();
-    }
-
-    match /suppliers/{supplierId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if canManageInventory();
-    }
-
     match /transactions/{transactionId} {
       allow get, list: if isSignedIn();
       allow create: if canManageInventory() && request.resource.data.performedByUserId == request.auth.uid;
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update, delete: if isAdmin();
     }
   }
 }
