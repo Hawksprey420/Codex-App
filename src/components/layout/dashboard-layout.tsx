@@ -51,7 +51,7 @@ const NAVIGATION = [
   { name: "Transactions", href: "/transactions", icon: History },
   { name: "Reports", href: "/reports", icon: FileText },
   { name: "AI Advisor", href: "/advisor", icon: Lightbulb },
-  { name: "User Roles", href: "/roles", icon: Users },
+  { name: "User Roles", href: "/roles", icon: Users, adminOnly: true },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -66,7 +66,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const officerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_inventory_officers', user.uid) : null, [firestore, user]);
   const viewerRef = useMemoFirebase(() => user ? doc(firestore, 'roles_viewers', user.uid) : null, [firestore, user]);
 
-  const { data: adminDoc } = useDoc(adminRef);
+  const { data: adminDoc, isLoading: isAdminLoading } = useDoc(adminRef);
   const { data: officerDoc } = useDoc(officerRef);
   const { data: viewerDoc } = useDoc(viewerRef);
 
@@ -138,6 +138,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
+  // Filter navigation items based on admin status
+  const filteredNavigation = NAVIGATION.filter(item => !item.adminOnly || adminDoc);
+
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
@@ -152,7 +155,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </SidebarHeader>
           <SidebarContent className="px-2">
             <SidebarMenu>
-              {NAVIGATION.map((item) => (
+              {filteredNavigation.map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton 
                     asChild 
@@ -217,9 +220,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <DropdownMenuItem asChild>
                     <Link href="/profile">Profile Settings</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/roles">Manage Access</Link>
-                  </DropdownMenuItem>
+                  {adminDoc && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/roles">Manage Access</Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />

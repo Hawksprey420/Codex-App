@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -20,15 +19,21 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useCollection, useFirestore, useMemoFirebase, useUser, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, setDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { Loader2, Shield, ShieldAlert, ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { Loader2, Shield, ShieldAlert, ShieldCheck, Users as UsersIcon, AlertCircle } from 'lucide-react';
 import { User } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function RolesPage() {
   const firestore = useFirestore();
   const { user: currentUser } = useUser();
+
+  // Check if current user is admin
+  const adminDocRef = useMemoFirebase(() => currentUser ? doc(firestore, 'roles_admins', currentUser.uid) : null, [firestore, currentUser]);
+  const { data: adminDoc, isLoading: isAdminCheckLoading } = useDoc(adminDocRef);
   
   // Fetch all user profiles
   const usersRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
@@ -70,6 +75,36 @@ export default function RolesPage() {
       });
     }
   };
+
+  if (isAdminCheckLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex h-[50vh] w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!adminDoc) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-4">
+          <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+            <AlertCircle className="h-10 w-10 text-destructive" />
+          </div>
+          <h2 className="text-3xl font-bold">Access Denied</h2>
+          <p className="text-muted-foreground max-w-md">
+            You do not have administrative privileges to access this page. 
+            If you believe this is an error, please contact your organization lead.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/dashboard">Return to Dashboard</Link>
+          </Button>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
