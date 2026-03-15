@@ -84,7 +84,7 @@ import { InventoryItem, Transaction } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, doc, query, where } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
+import { cn, exportToCSV } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
 const itemSchema = z.object({
@@ -241,6 +241,12 @@ export default function InventoryPage() {
     setIsSheetOpen(true);
   };
 
+  const handleExport = () => {
+    if (filteredItems.length > 0) {
+      exportToCSV(filteredItems, 'codex_inventory');
+    }
+  };
+
   const activeFiltersCount = (categoryFilter !== 'all' ? 1 : 0) + (conditionFilter !== 'all' ? 1 : 0);
 
   return (
@@ -251,8 +257,8 @@ export default function InventoryPage() {
           <p className="text-muted-foreground">Manage and track organizational physical assets.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <FileDown className="h-4 w-4" /> Export
+          <Button variant="outline" className="gap-2" onClick={handleExport} disabled={isLoading || filteredItems.length === 0}>
+            <FileDown className="h-4 w-4" /> Export CSV
           </Button>
           
           <Button 

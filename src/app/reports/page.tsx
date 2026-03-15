@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -13,42 +13,72 @@ import { Button } from '@/components/ui/button';
 import { 
   FileText, 
   Download, 
-  Share2, 
   PieChart, 
   AlertCircle,
   Clock,
   Briefcase,
   History,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  Table as TableIcon,
+  TrendingUp,
+  ArrowRight
 } from 'lucide-react';
 import { summarizeReport } from '@/ai/flows/ai-report-summaries-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { InventoryItem, Transaction } from '@/lib/types';
+import { exportToCSV } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const REPORT_TYPES = [
-  { id: 'summary', title: 'Inventory Summary', desc: 'Complete list of assets with valuations.', icon: Briefcase },
+  { id: 'inventory', title: 'Inventory Summary', desc: 'Complete list of assets with valuations.', icon: Briefcase },
   { id: 'low-stock', title: 'Low Stock Report', desc: 'Items currently below safety threshold.', icon: AlertCircle },
-  { id: 'borrowed', title: 'Borrowed Items', desc: 'List of items currently out with students.', icon: Clock },
-  { id: 'history', title: 'Borrowing History', desc: 'Full log of all check-outs and returns.', icon: History },
-  { id: 'audit', title: 'Full Audit Trail', desc: 'Complete history of all inventory changes.', icon: FileText },
+  { id: 'transactions', title: 'Activity History', desc: 'Full log of all movements and adjustments.', icon: History },
 ];
 
 export default function ReportsPage() {
   const [summarizing, setSummarizing] = useState(false);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
 
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const itemsRef = useMemoFirebase(() => user ? collection(firestore, 'items') : null, [firestore, user]);
+  const transactionsRef = useMemoFirebase(() => user ? collection(firestore, 'transactions') : null, [firestore, user]);
+
+  const { data: items, isLoading: itemsLoading } = useCollection<InventoryItem>(itemsRef);
+  const { data: transactions, isLoading: txLoading } = useCollection<Transaction>(transactionsRef);
+
+  const stats = useMemo(() => {
+    if (!items) return { total: 0, lowStock: 0, value: 0 };
+    return {
+      total: items.length,
+      lowStock: items.filter(i => i.quantity < 10).length,
+      value: items.reduce((acc, curr) => acc + (curr.cost || 0) * curr.quantity, 0)
+    };
+  }, [items]);
+
   const handleSummarize = async () => {
+    if (!items || !transactions) return;
     setSummarizing(true);
     try {
-      const content = `Report generated on ${new Date().toLocaleDateString()}. 
-        Total Items: 42. Categories: Electronics, Furniture, Audio. 
-        Critical Alerts: 5 items below stock limit (Epson Projector, Office Chair). 
-        Assets Out: 2 items currently borrowed.
-        Value: Total estimated asset value $15,400.`;
+      // Build a natural language representation of the current system state
+      const lowStockNames = items.filter(i => i.quantity < 10).map(i => `${i.name} (${i.quantity})`).join(', ');
+      const recentTx = transactions.slice(0, 5).map(t => `${t.userName} ${t.transactionType || t.type} ${t.itemName}`).join('; ');
+      
+      const content = `
+        System Snapshot as of ${new Date().toLocaleString()}:
+        Total Assets: ${stats.total} across multiple categories.
+        Estimated Inventory Value: $${stats.value.toLocaleString()}.
+        Low Stock Items: ${lowStockNames || 'None'}.
+        Recent Activity: ${recentTx || 'No recent transactions'}.
+      `;
       
       const result = await summarizeReport({ 
         reportContent: content,
-        reportType: 'Inventory Health Summary'
+        reportType: 'General System Health & Activity'
       });
       setAiSummary(result.summary);
     } catch (e) {
@@ -58,31 +88,75 @@ export default function ReportsPage() {
     }
   };
 
+  const handleExport = (type: string) => {
+    if (type === 'inventory' && items) {
+      exportToCSV(items, 'codex_inventory_report');
+    } else if (type === 'transactions' && transactions) {
+      exportToCSV(transactions, 'codex_activity_log');
+    } else if (type === 'low-stock' && items) {
+      const lowStock = items.filter(i => i.quantity < 10);
+      exportToCSV(lowStock, 'codex_low_stock_report');
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Reporting Tool</h1>
-          <p className="text-muted-foreground">Generate, export, and analyze inventory data reports.</p>
+          <h1 className="text-3xl font-bold">Reporting & Analytics</h1>
+          <p className="text-muted-foreground">Monitor system health and export audit-ready data.</p>
         </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card className="border-none shadow-sm bg-primary/5">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-primary font-bold uppercase text-[10px]">Asset Count</CardDescription>
+            <CardTitle className="text-3xl font-bold">{itemsLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : stats.total}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground">Total unique items in database</p>
+          </CardContent>
+        </Card>
+        <Card className="border-none shadow-sm bg-orange-50 dark:bg-orange-950/20">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-orange-600 font-bold uppercase text-[10px]">Critical Alerts</CardDescription>
+            <CardTitle className="text-3xl font-bold text-orange-600">{itemsLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : stats.lowStock}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground">Items needing immediate attention</p>
+          </CardContent>
+        </Card>
+        <Card className="border-none shadow-sm">
+          <CardHeader className="pb-2">
+            <CardDescription className="font-bold uppercase text-[10px]">Inventory Valuation</CardDescription>
+            <CardTitle className="text-3xl font-bold">${stats.value.toLocaleString()}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground">Total estimated replacement cost</p>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {REPORT_TYPES.map((type) => (
-          <Card key={type.id} className="hover:shadow-lg transition-all group border-none shadow-sm">
+          <Card key={type.id} className="hover:shadow-md transition-all border-none shadow-sm">
             <CardHeader className="pb-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+              <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center mb-2">
                 <type.icon className="h-5 w-5 text-primary" />
               </div>
               <CardTitle className="text-lg">{type.title}</CardTitle>
-              <CardDescription>{type.desc}</CardDescription>
+              <CardDescription className="text-xs">{type.desc}</CardDescription>
             </CardHeader>
-            <CardContent className="flex gap-2">
-              <Button size="sm" className="w-full gap-2">
-                <Download className="h-3 w-3" /> PDF
-              </Button>
-              <Button size="sm" variant="outline" className="w-full gap-2">
-                <Download className="h-3 w-3" /> CSV
+            <CardContent>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full gap-2 border-primary/20 hover:bg-primary/5"
+                onClick={() => handleExport(type.id)}
+                disabled={itemsLoading || txLoading}
+              >
+                <Download className="h-3 w-3" /> Export to CSV
               </Button>
             </CardContent>
           </Card>
@@ -92,37 +166,76 @@ export default function ReportsPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" /> AI Report Analysis
+            <Sparkles className="h-5 w-5 text-primary" /> AI Executive Insight
           </h2>
           <Button 
             variant="outline" 
             size="sm" 
             onClick={handleSummarize} 
-            disabled={summarizing}
+            disabled={summarizing || itemsLoading}
             className="gap-2"
           >
-            {summarizing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <PieChart className="h-4 w-4" />}
-            {summarizing ? "Summarizing..." : "Generate AI Insight"}
+            {summarizing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
+            {summarizing ? "Analyzing..." : "Generate Insights"}
           </Button>
         </div>
 
         {aiSummary ? (
-          <Alert className="bg-primary/5 border-primary/20">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <AlertTitle className="text-primary font-bold">Executive Summary</AlertTitle>
-            <AlertDescription className="text-muted-foreground leading-relaxed">
+          <Alert className="bg-primary/5 border-primary/20 p-6">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <AlertTitle className="text-primary font-bold mb-2">System Performance Summary</AlertTitle>
+            <AlertDescription className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
               {aiSummary}
             </AlertDescription>
           </Alert>
         ) : (
-          <Card className="border-dashed">
-            <CardContent className="py-12 flex flex-col items-center justify-center text-center opacity-50">
-              <PieChart className="h-12 w-12 mb-4 text-muted-foreground" />
-              <p>Click "Generate AI Insight" to get a natural language summary of your current system state.</p>
+          <Card className="border-dashed bg-accent/10 border-2">
+            <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+              <div className="h-12 w-12 rounded-full bg-white flex items-center justify-center shadow-sm mb-4">
+                <PieChart className="h-6 w-6 text-primary opacity-40" />
+              </div>
+              <h3 className="font-semibold mb-1">No AI Analysis Generated</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mb-6">
+                Click the button above to have the AI Advisor scan your live inventory and transaction history for trends.
+              </p>
             </CardContent>
           </Card>
         )}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <TableIcon className="h-5 w-5 text-primary" />
+            Recent Activity Snapshot
+          </CardTitle>
+          <CardDescription>The last 5 events recorded in the organization.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {txLoading ? (
+              <div className="flex justify-center py-4"><RefreshCw className="h-6 w-6 animate-spin text-primary" /></div>
+            ) : transactions && transactions.length > 0 ? (
+              transactions.slice(0, 5).map((tx) => (
+                <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg border bg-accent/5">
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline">{tx.transactionType || tx.type}</Badge>
+                    <div>
+                      <p className="text-sm font-medium">{tx.userName} adjusted {tx.itemName}</p>
+                      <p className="text-[10px] text-muted-foreground">{new Date(tx.transactionDate || tx.timestamp!).toLocaleString()}</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" asChild>
+                    <a href="/transactions" className="h-8 w-8 p-0"><ArrowRight className="h-4 w-4" /></a>
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-center py-8 text-muted-foreground italic text-sm">No recent transactions found.</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </DashboardLayout>
   );
 }
