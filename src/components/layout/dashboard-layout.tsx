@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -79,10 +79,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return r.length > 0 ? r.join(', ') : 'No Role';
   }, [adminDoc, officerDoc, viewerDoc]);
 
-  // Ensure user profile exists in Firestore
+  // Ensure user profile exists in Firestore and handle bootstrap admin
   React.useEffect(() => {
     if (user && firestore) {
       const userRef = doc(firestore, 'users', user.uid);
+      const isDaven = user.email === 'davenvillar@gmail.com';
+
       getDoc(userRef).then(snap => {
         if (!snap.exists()) {
           const names = (user.displayName || "Guest User").split(' ');
@@ -91,10 +93,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             firstName: names[0] || 'Guest',
             lastName: names.slice(1).join(' ') || 'User',
             email: user.email || 'anonymous@codex.app',
-            role: 'Viewer' // Display role in profile
+            role: isDaven ? 'Admin' : 'Viewer'
           }, { merge: true });
+        } else if (isDaven && snap.data()?.role !== 'Admin') {
+          updateDocumentNonBlocking(userRef, { role: 'Admin' });
         }
       });
+
+      // Bootstrap admin record if it's the specified email and doesn't exist
+      if (isDaven) {
+        const adminRoleRef = doc(firestore, 'roles_admins', user.uid);
+        getDoc(adminRoleRef).then(snap => {
+          if (!snap.exists()) {
+            setDocumentNonBlocking(adminRoleRef, {
+              id: user.uid,
+              email: user.email,
+              grantedAt: new Date().toISOString(),
+              grantedBy: 'system-bootstrap'
+            }, { merge: true });
+          }
+        });
+      }
     }
   }, [user, firestore]);
 
