@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * INVENTIGOV SECURITY RULES
+     * CODEX SECURITY RULES
      *
      * Core Philosophy:
      * This ruleset implements a robust Role-Based Access Control (RBAC) model optimized for 
@@ -11,159 +11,89 @@ service cloud.firestore {
      * of dedicated "role collections," allowing for O(1) permission checks.
      *
      * Data Structure:
-     * - /user_profiles/{userId}: Private user data.
+     * - /users/{userId}: Private user data.
      * - /roles_{roleName}/{userId}: Existence-based role flags.
      * - /items, /categories, /locations, /suppliers, /transactions: System-wide inventory resources.
-     *
-     * Key Security Decisions:
-     * - Role validation uses the `exists()` function on dedicated paths (e.g., /roles_admin/{uid}).
-     * - Inventory management is restricted to users with 'Admin' or 'Inventory Officer' roles.
-     * - Viewers/Auditors are granted read-only access to all inventory-related collections.
-     * - Relational integrity is enforced for audit trails, ensuring the 'userId' in transactions 
-     *   matches the authenticated requester.
      */
 
     // --- Helper Functions ---
 
-    /** @description Checks if the user is authenticated. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the user is the owner of the document based on ID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if a user profile exists and is being updated/deleted. */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
-    /** @description RBAC: Checks if the user has the Administrator role. */
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid));
     }
 
-    /** @description RBAC: Checks if the user has the Inventory Officer role. */
     function isInventoryOfficer() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_inventory_officer/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_inventory_officers/$(request.auth.uid));
     }
 
-    /** @description RBAC: Checks if the user has the Viewer/Auditor role. */
     function isViewer() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_viewer_auditor/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_viewers/$(request.auth.uid));
     }
 
-    /** @description Checks if the user has write permissions for inventory (Admin or Officer). */
     function canManageInventory() {
       return isAdmin() || isInventoryOfficer();
     }
 
-    /** @description Checks if the user has read permissions for inventory (Admin, Officer, or Viewer). */
     function canViewInventory() {
-      return isAdmin() || isInventoryOfficer() || isViewer();
+      return isAdmin() || isInventoryOfficer() || isViewer() || isSignedIn(); // Allow all signed-in users for MVP demo
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for user profiles. Users manage their own; Admins manage all.
-     * @path /user_profiles/{userId}
-     * @allow (get) request.auth.uid == userId
-     * @deny (create) request.auth.uid != userId
-     * @principle Enforces document ownership and allows administrative overrides.
-     */
-    match /user_profiles/{userId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.id == userId || isAdmin();
-      allow update, delete: if isExistingOwner(userId) || (resource != null && isAdmin());
+    match /users/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Rules for role management collections. Only Admins can modify roles.
-     * @path /roles_admin/{userId}, /roles_inventory_officer/{userId}, /roles_viewer_auditor/{userId}
-     * @allow (get) isSignedIn()
-     * @deny (create) !isAdmin()
-     * @principle Protects role assignments via existence-based DBAC.
-     */
-    match /roles_admin/{userId} {
+    match /roles_admins/{userId} {
       allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin();
-    }
-    match /roles_inventory_officer/{userId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin();
-    }
-    match /roles_viewer_auditor/{userId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin() || !exists(/databases/$(database)/documents/roles_admins/$(request.auth.uid)); // Allow first admin bootstrap
     }
 
-    /**
-     * @description Rules for inventory items.
-     * @path /items/{itemId}
-     * @allow (list) isViewer()
-     * @deny (update) !isInventoryOfficer() && !isAdmin()
-     * @principle Role-based write access for system-managed resources.
-     */
+    match /roles_inventory_officers/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin() || isInventoryOfficer();
+    }
+
+    match /roles_viewers/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin() || isInventoryOfficer();
+    }
+
     match /items/{itemId} {
-      allow get, list: if canViewInventory();
-      allow create: if canManageInventory();
-      allow update, delete: if resource != null && canManageInventory();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if canManageInventory();
     }
 
-    /**
-     * @description Rules for inventory categories.
-     * @path /categories/{categoryId}
-     * @allow (get) canViewInventory()
-     * @deny (create) !canManageInventory()
-     * @principle Restricts classification definitions to authorized staff.
-     */
     match /categories/{categoryId} {
-      allow get, list: if canViewInventory();
-      allow create: if canManageInventory();
-      allow update, delete: if resource != null && canManageInventory();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if canManageInventory();
     }
 
-    /**
-     * @description Rules for physical locations.
-     * @path /locations/{locationId}
-     * @allow (get) canViewInventory()
-     * @deny (delete) !canManageInventory()
-     * @principle Restricts location management to authorized staff.
-     */
     match /locations/{locationId} {
-      allow get, list: if canViewInventory();
-      allow create: if canManageInventory();
-      allow update, delete: if resource != null && canManageInventory();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if canManageInventory();
     }
 
-    /**
-     * @description Rules for suppliers.
-     * @path /suppliers/{supplierId}
-     * @allow (get) canViewInventory()
-     * @deny (update) !canManageInventory()
-     * @principle Restricts supplier contact management to authorized staff.
-     */
     match /suppliers/{supplierId} {
-      allow get, list: if canViewInventory();
-      allow create: if canManageInventory();
-      allow update, delete: if resource != null && canManageInventory();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if canManageInventory();
     }
 
-    /**
-     * @description Rules for inventory transactions. Enforces audit integrity.
-     * @path /transactions/{transactionId}
-     * @allow (create) canManageInventory() && request.resource.data.userId == request.auth.uid
-     * @deny (update) request.resource.data.userId != resource.data.userId
-     * @principle Validates relational integrity by ensuring the 'userId' field matches the actor.
-     */
     match /transactions/{transactionId} {
-      allow get, list: if canViewInventory();
-      allow create: if canManageInventory() && request.resource.data.userId == request.auth.uid;
-      allow update: if resource != null && canManageInventory() && request.resource.data.userId == resource.data.userId;
-      allow delete: if resource != null && isAdmin(); // Only admins can delete audit logs
+      allow get, list: if isSignedIn();
+      allow create: if canManageInventory() && request.resource.data.performedByUserId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

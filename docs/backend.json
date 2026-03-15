@@ -4,434 +4,124 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user within the InventiGov system, used for tracking activity and applying roles. Note: Authentication details (passwords, etc.) are handled by an external system.",
+      "description": "Represents a user within the Codex system.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
+          "type": "string"
         },
-        "name": {
-          "type": "string",
-          "description": "The full name of the user."
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
         },
         "email": {
           "type": "string",
-          "description": "The primary email address of the user.",
           "format": "email"
         },
         "role": {
-          "type": "string",
-          "description": "The assigned role of the user within the system, dictating their permissions.",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was last updated.",
-          "format": "date-time"
+          "type": "string"
         }
       },
       "required": [
         "id",
-        "name",
-        "email",
-        "role",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "Category": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Category",
-      "type": "object",
-      "description": "Defines a classification category for inventory items.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Category entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the category (e.g., 'Electronics', 'Office Supplies')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the category."
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ]
-    },
-    "Location": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Location",
-      "type": "object",
-      "description": "Specifies a physical storage location for inventory items.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Location entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the location (e.g., 'Storage Room A', 'Office Cabinet 3')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the location."
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ]
-    },
-    "Supplier": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Supplier",
-      "type": "object",
-      "description": "Details about a supplier from whom inventory items are purchased.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Supplier entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the supplier company."
-        },
-        "contactPerson": {
-          "type": "string",
-          "description": "The name of the primary contact person at the supplier."
-        },
-        "contactEmail": {
-          "type": "string",
-          "description": "The email address of the primary contact person.",
-          "format": "email"
-        },
-        "contactPhone": {
-          "type": "string",
-          "description": "The phone number of the primary contact person."
-        },
-        "address": {
-          "type": "string",
-          "description": "The physical address of the supplier."
-        }
-      },
-      "required": [
-        "id",
-        "name"
+        "email"
       ]
     },
     "Item": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Item",
       "type": "object",
-      "description": "Represents an individual inventory item or a type of item tracked in the system.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the Item entity."
+          "type": "string"
         },
         "name": {
-          "type": "string",
-          "description": "The name or title of the inventory item."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the item."
+          "type": "string"
         },
         "quantity": {
-          "type": "number",
-          "description": "The current stock quantity of the item."
+          "type": "number"
         },
-        "purchaseDate": {
-          "type": "string",
-          "description": "The date when the item was purchased.",
-          "format": "date"
+        "category": {
+          "type": "string"
         },
-        "condition": {
-          "type": "string",
-          "description": "The current status or physical condition of the item.",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
+        "location": {
+          "type": "string"
         },
-        "categoryId": {
-          "type": "string",
-          "description": "Reference to the Category this item belongs to. (Relationship: Category 1:N Item)"
-        },
-        "locationId": {
-          "type": "string",
-          "description": "Reference to the Location where this item is stored. (Relationship: Location 1:N Item)"
-        },
-        "supplierId": {
-          "type": "string",
-          "description": "Optional reference to the Supplier from whom this item was purchased. (Relationship: Supplier 1:N Item)"
-        },
-        "cost": {
-          "type": "number",
-          "description": "The cost of the item at the time of purchase."
-        },
-        "warrantyEndDate": {
-          "type": "string",
-          "description": "The end date of the item's warranty period.",
-          "format": "date"
-        },
-        "photoUrl": {
-          "type": "string",
-          "description": "A URL pointing to a photo of the item.",
-          "format": "uri"
-        },
-        "minStockLevel": {
-          "type": "number",
-          "description": "The minimum quantity threshold for this item, triggering low-stock alerts."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the item record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the item record was last updated.",
-          "format": "date-time"
+        "statusCondition": {
+          "type": "string"
         }
       },
       "required": [
         "id",
         "name",
-        "quantity",
-        "purchaseDate",
-        "condition",
-        "categoryId",
-        "locationId",
-        "createdAt",
-        "updatedAt"
+        "quantity"
       ]
     },
     "Transaction": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Transaction",
       "type": "object",
-      "description": "Logs all inventory movements and actions, automatically updating item stock and tracking user activity.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the Transaction entity."
+          "type": "string"
         },
         "itemId": {
-          "type": "string",
-          "description": "Reference to the Item involved in this transaction. (Relationship: Item 1:N Transaction)"
+          "type": "string"
+        },
+        "itemName": {
+          "type": "string"
         },
         "transactionType": {
-          "type": "string",
-          "description": "The type of inventory operation performed.",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
+          "type": "string"
         },
-        "quantityChange": {
-          "type": "number",
-          "description": "The quantity of items affected by this transaction. Positive values indicate an increase (e.g., Return), negative values indicate a decrease (e.g., Borrow, Dispose)."
+        "quantityAffected": {
+          "type": "number"
         },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile who initiated or performed this transaction. (Relationship: UserProfile 1:N Transaction)"
+        "performedByUserId": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
         },
         "transactionDate": {
           "type": "string",
-          "description": "The date and time when the transaction occurred.",
-          "format": "date-time"
-        },
-        "notes": {
-          "type": "string",
-          "description": "Optional notes or details about the transaction."
-        },
-        "borrowerName": {
-          "type": "string",
-          "description": "The name of the individual or group who borrowed the item, if the transactionType is 'Borrow'."
-        },
-        "dueDate": {
-          "type": "string",
-          "description": "The expected return date for borrowed items.",
           "format": "date-time"
         }
-      },
-      "required": [
-        "id",
-        "itemId",
-        "transactionType",
-        "quantityChange",
-        "userId",
-        "transactionDate"
-      ]
+      }
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/user_profiles/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores individual user profile data. A user can read/write their own profile. Administrators can manage all user profiles.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching request.auth.uid."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_admin/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Grants administrator privileges to the user. Document existence signifies the role. Referenced to UserProfile as a schema proxy for structural compliance.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user assigned the Admin role."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_inventory_officer/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Grants Inventory Officer privileges to the user. Document existence signifies the role. Referenced to UserProfile as a schema proxy for structural compliance.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user assigned the Inventory Officer role."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_viewer_auditor/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Grants Viewer/Auditor privileges to the user. Document existence signifies the role. Referenced to UserProfile as a schema proxy for structural compliance.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user assigned the Viewer/Auditor role."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Stores definitions for inventory item categories. Access is role-based; Inventory Officers and Admins can manage, Viewers can read.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "The unique ID of the inventory category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/locations/{locationId}",
-        "definition": {
-          "entityName": "Location",
-          "schema": {
-            "$ref": "#/backend/entities/Location"
-          },
-          "description": "Stores definitions for physical storage locations. Access is role-based; Inventory Officers and Admins can manage, Viewers can read.",
-          "params": [
-            {
-              "name": "locationId",
-              "description": "The unique ID of the storage location."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/suppliers/{supplierId}",
-        "definition": {
-          "entityName": "Supplier",
-          "schema": {
-            "$ref": "#/backend/entities/Supplier"
-          },
-          "description": "Stores details of inventory suppliers. Access is role-based; Inventory Officers and Admins can manage, Viewers can read.",
-          "params": [
-            {
-              "name": "supplierId",
-              "description": "The unique ID of the supplier."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/items/{itemId}",
-        "definition": {
-          "entityName": "Item",
-          "schema": {
-            "$ref": "#/backend/entities/Item"
-          },
-          "description": "Contains details and current stock for each inventory item. Access is role-based; Inventory Officers and Admins can manage, Viewers can read.",
-          "params": [
-            {
-              "name": "itemId",
-              "description": "The unique ID of the inventory item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/transactions/{transactionId}",
-        "definition": {
-          "entityName": "Transaction",
-          "schema": {
-            "$ref": "#/backend/entities/Transaction"
-          },
-          "description": "Logs all inventory movements and actions. Includes 'userId' to explicitly track the actor for auditability. Access is role-based; Inventory Officers and Admins can create/read/update, Viewers can read.",
-          "params": [
-            {
-              "name": "transactionId",
-              "description": "The unique ID of the inventory transaction."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure for InventiGov prioritizes security, scalability, and debuggability through strict adherence to the core design principles and strategy mandates. The design ensures clear authorization intent, robust role-based access control, and efficient querying.\n\n**Authorization Independence (CRITICAL)** is achieved primarily by:\n1.  **Dedicated Role Collections:** Instead of storing roles within a `UserProfile` document that would necessitate a `get()` operation to verify during authorization, roles are managed through dedicated, existence-based collections (e.g., `/roles_admin/{userId}`, `/roles_inventory_officer/{userId}`). Firebase security rules can efficiently check for a user's role using `exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid))`. This eliminates hierarchical dependencies for role checks and enables atomic rule evaluation, directly supporting the DBAC mandate of preferring existence over content for global roles.\n2.  **Decoupled Entity Ownership:** Core entities like `Item`, `Category`, `Location`, `Supplier`, and `Transaction` are considered system-managed resources. Their access control is not based on individual user ownership of a parent document but on the current user's *system-wide role*. This avoids scenarios where, for example, access to an `Item` would depend on `get()`ting its `Category` document to check for a `categoryOwnerId` or similar attribute. All authorization logic is driven by roles, ensuring that documents are self-sufficient for access decisions.\n3.  **Explicit Transaction Actor:** The `Transaction` entity includes a `userId` field, explicitly stating who performed the transaction. This denormalizes the actor information directly into the transaction record, making it self-contained for audit trails and avoiding `get()` calls to parent `UserProfile` documents for basic authorization. The `userId` within the transaction enables granular history tracking without complex rule evaluations.\n\n**Query Accuracy & Performance (QAPs)** is supported by:\n1.  **Structural Segregation and Homogeneous Security Posture:** Each primary collection (`/user_profiles`, `/categories`, `/locations`, `/suppliers`, `/items`, `/transactions`) is designed to contain documents that share the same security requirements. For example, all documents in `/items` are accessible to Inventory Officers for read/write and to Viewers/Auditors for read. This means that if a user has permission to `list` documents in a collection, they have permission for all documents returned by the query, eliminating the need for security rules to act as filters. This ensures that any `list` operation will only return data that the user is authorized to see, preventing partial results and maintaining security without performance overhead.\n2.  **Role-Based Access Control (DBAC):** By centralizing role checks in dedicated, existence-based collections, `list` queries can have simple, explicit rules (e.g., `allow list: if exists(/databases/$(database)/documents/roles_viewer_auditor/$(request.auth.uid))`).\n\n**Rationale for Role Collection Schema Reference:** Given the strict requirement for every `firestorePath` to have a `schema.$ref` pointing to an existing entity, and no specific 'RoleGrant' entity being provided in the input, the `UserProfile` schema is used as a proxy reference for the dedicated role collections (`/roles_admin`, `/roles_inventory_officer`, `/roles_viewer_auditor`). This pragmatic approach ensures structural compliance with the output schema while upholding the critical security mandate of existence-based DBAC.\n\n**Overall Structure:** The structure utilizes a flat collection design for most master data and transactional data, with user-specific data residing in user-keyed paths. This simplifies path construction and rule writing. Consistent naming conventions and explicit parameter definitions (`{userId}`, `{itemId}`) enhance clarity and debuggability. This design ensures that InventiGov is secure, performant, and easy to maintain."
+    "/users/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "User profiles"
+    },
+    "/items/{itemId}": {
+      "schema": "#/entities/Item",
+      "description": "Inventory items"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "#/entities/Transaction",
+      "description": "Inventory transactions"
+    },
+    "/roles_admins/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "Admin roles"
+    },
+    "/roles_inventory_officers/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "Officer roles"
+    },
+    "/roles_viewers/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "Viewer roles"
+    }
   }
 }
