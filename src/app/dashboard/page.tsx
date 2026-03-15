@@ -38,7 +38,7 @@ import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { InventoryItem, Transaction } from '@/lib/types';
-import { subDays, format, isSameDay, startOfDay } from 'date-fns';
+import { subDays, format, isSameDay, startOfDay, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
@@ -78,23 +78,35 @@ export default function DashboardPage() {
   const usageTrendData = useMemo(() => {
     if (!transactions) return [];
     
-    // Last 7 days
-    return Array.from({ length: 7 }).map((_, i) => {
+    // Create an array for the last 7 days with 0 counts initially
+    const days = Array.from({ length: 7 }).map((_, i) => {
       const date = subDays(new Date(), 6 - i);
-      const dayName = format(date, 'EEE');
-      const count = transactions.filter(tx => {
-        const txDate = tx.transactionDate || tx.timestamp;
-        return txDate && isSameDay(startOfDay(new Date(txDate)), startOfDay(date));
-      }).length;
-      
-      return { name: dayName, usage: count };
+      return { 
+        date,
+        name: format(date, 'EEE'), 
+        usage: 0 
+      };
     });
+
+    // Populate counts from transactions
+    transactions.forEach(tx => {
+      const txDateStr = tx.transactionDate || tx.timestamp;
+      if (!txDateStr) return;
+      
+      const txDate = typeof txDateStr === 'string' ? parseISO(txDateStr) : new Date(txDateStr);
+      
+      days.forEach(day => {
+        if (isSameDay(startOfDay(txDate), startOfDay(day.date))) {
+          day.usage += 1;
+        }
+      });
+    });
+    
+    return days;
   }, [transactions]);
 
   const borrowedCount = useMemo(() => {
     if (!transactions) return 0;
-    // Simple heuristic: count total Borrows minus total Returns
-    // In a production app, you'd have a specific 'borrowedItems' collection
     const borrows = transactions.filter(tx => (tx.transactionType || tx.type) === 'Borrow').length;
     const returns = transactions.filter(tx => (tx.transactionType || tx.type) === 'Return').length;
     return Math.max(0, borrows - returns);
@@ -157,7 +169,7 @@ export default function DashboardPage() {
             <CardDescription>Daily transaction volume over the last 7 days.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
-            {mounted && (
+            {mounted && usageTrendData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={usageTrendData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f1f1" />
@@ -174,6 +186,10 @@ export default function DashboardPage() {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground opacity-20" />
+              </div>
             )}
           </CardContent>
         </Card>

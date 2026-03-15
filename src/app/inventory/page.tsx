@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -83,7 +84,7 @@ import * as z from "zod";
 import { InventoryItem, Transaction } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
-import { collection, doc, query, where } from 'firebase/firestore';
+import { collection, doc, query, where, getDocs, limit } from 'firebase/firestore';
 import { cn, exportToCSV } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
@@ -189,12 +190,34 @@ export default function InventoryPage() {
     return matchesSearch && matchesCategory && matchesCondition;
   }) || [];
 
+  const checkLowStockAndNotify = async (itemName: string, quantity: number) => {
+    if (quantity < 10 && user) {
+      const notifRef = collection(firestore, 'notifications');
+      // Check if a notification for this item already exists and is unread
+      const q = query(notifRef, where('title', '==', 'Low Stock Alert'), where('userId', '==', user.uid), where('isRead', '==', false), limit(10));
+      const snap = await getDocs(q);
+      const alreadyExists = snap.docs.some(d => d.data().message.includes(itemName));
+      
+      if (!alreadyExists) {
+        addDocumentNonBlocking(notifRef, {
+          title: 'Low Stock Alert',
+          message: `${itemName} is running low (${quantity} units remaining).`,
+          type: 'low_stock',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+          userId: user.uid
+        });
+      }
+    }
+  };
+
   function onSubmit(values: ItemFormValues) {
-    if (!itemsRef) return;
+    if (!itemsRef || !user) return;
 
     if (dialogMode === 'edit' && activeItem) {
       const docRef = doc(firestore, 'items', activeItem.id);
       updateDocumentNonBlocking(docRef, values);
+      checkLowStockAndNotify(values.name, values.quantity);
       toast({
         title: "Update initiated",
         description: `${values.name} changes are being saved.`,
@@ -206,6 +229,7 @@ export default function InventoryPage() {
         last30DayUsage: 0,
       };
       addDocumentNonBlocking(itemsRef, newItem);
+      checkLowStockAndNotify(values.name, values.quantity);
       toast({
         title: "Item added",
         description: `${values.name} has been added to the inventory.`,

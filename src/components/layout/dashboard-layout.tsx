@@ -17,7 +17,9 @@ import {
   ShieldCheck,
   User as UserIcon,
   AlertTriangle,
-  Clock
+  Clock,
+  CheckCircle2,
+  Trash2
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -43,9 +45,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useUser, useAuth, useFirestore, useDoc, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
-import { doc, getDoc, collection } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, orderBy, limit } from "firebase/firestore";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -76,10 +78,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: officerDoc } = useDoc(officerRef);
   const { data: viewerDoc } = useDoc(viewerRef);
 
-  // Auto-notification for low stock
-  const itemsRef = useMemoFirebase(() => collection(firestore, 'items'), [firestore]);
-  const { data: items } = useCollection<InventoryItem>(itemsRef);
-  const lowStockItems = React.useMemo(() => items?.filter(i => i.quantity < 10) || [], [items]);
+  // Persistent Notifications from Firestore
+  const notificationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(firestore, 'notifications'),
+      where('userId', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    );
+  }, [firestore, user]);
+
+  const { data: notifications } = useCollection(notificationsQuery);
+  const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
 
   const displayRoles = React.useMemo(() => {
     const r = [];
@@ -133,6 +144,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const handleLogout = async () => {
     await signOut(auth);
     router.push('/login');
+  };
+
+  const markAsRead = (id: string) => {
+    const ref = doc(firestore, 'notifications', id);
+    updateDocumentNonBlocking(ref, { isRead: true });
+  };
+
+  const deleteNotification = (id: string) => {
+    const ref = doc(firestore, 'notifications', id);
+    deleteDocumentNonBlocking(ref);
   };
 
   if (isUserLoading) {
@@ -207,39 +228,72 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="relative h-9 w-9">
                     <Bell className="h-5 w-5" />
-                    {lowStockItems.length > 0 && (
-                      <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-card" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-2 right-2 h-4 w-4 bg-primary rounded-full ring-2 ring-card flex items-center justify-center text-[10px] text-primary-foreground font-bold">
+                        {unreadCount}
+                      </span>
                     )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-80 p-0">
-                  <DropdownMenuLabel className="p-4 border-b">
-                    System Notifications
+                  <DropdownMenuLabel className="p-4 border-b flex justify-between items-center">
+                    <span>Notifications</span>
+                    {unreadCount > 0 && <Badge variant="secondary">{unreadCount} New</Badge>}
                   </DropdownMenuLabel>
-                  <ScrollArea className="h-64">
-                    {lowStockItems.length > 0 ? (
-                      <div className="p-2 space-y-2">
-                        {lowStockItems.map(item => (
-                          <div key={item.id} className="p-3 rounded-lg bg-orange-50 border border-orange-100 flex items-start gap-3">
-                            <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 shrink-0" />
-                            <div>
-                              <p className="text-xs font-bold text-orange-900">Low Stock Alert</p>
-                              <p className="text-[11px] text-orange-800">{item.name} has only {item.quantity} units remaining.</p>
+                  <ScrollArea className="h-80">
+                    {notifications && notifications.length > 0 ? (
+                      <div className="p-2 space-y-1">
+                        {notifications.map(notif => (
+                          <div 
+                            key={notif.id} 
+                            className={`p-3 rounded-lg border transition-colors flex items-start gap-3 relative group ${
+                              notif.isRead ? 'bg-card border-transparent opacity-60' : 'bg-primary/5 border-primary/10'
+                            }`}
+                          >
+                            <div className="mt-1">
+                              {notif.type === 'low_stock' ? (
+                                <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0" />
+                              ) : (
+                                <Bell className="h-4 w-4 text-primary shrink-0" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold leading-none mb-1 truncate">{notif.title}</p>
+                              <p className="text-[11px] text-muted-foreground leading-tight line-clamp-2">{notif.message}</p>
+                              <p className="text-[9px] text-muted-foreground mt-2 font-mono">
+                                {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </p>
+                            </div>
+                            <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {!notif.isRead && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-6 w-6 text-primary"
+                                  onClick={() => markAsRead(notif.id)}
+                                >
+                                  <CheckCircle2 className="h-3 w-3" />
+                                </Button>
+                              )}
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                onClick={() => deleteNotification(notif.id)}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="p-8 text-center text-muted-foreground">
+                      <div className="p-12 text-center text-muted-foreground">
                         <Clock className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                        <p className="text-xs">No active alerts</p>
+                        <p className="text-xs">No active notifications</p>
                       </div>
                     )}
                   </ScrollArea>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="p-3 justify-center text-xs font-bold text-primary" asChild>
-                    <Link href="/inventory">View Full Inventory</Link>
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
 

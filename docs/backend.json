@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -89,6 +90,20 @@
           "format": "date-time"
         }
       }
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["low_stock", "system", "alert"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -110,6 +125,10 @@
     "/transactions/{transactionId}": {
       "schema": "#/entities/Transaction",
       "description": "Inventory transactions"
+    },
+    "/notifications/{notifId}": {
+      "schema": "#/entities/Notification",
+      "description": "System and user notifications"
     },
     "/roles_admins/{userId}": {
       "schema": "#/entities/UserProfile",
