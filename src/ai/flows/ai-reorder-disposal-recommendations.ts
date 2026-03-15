@@ -81,7 +81,7 @@ const aiReorderDisposalRecommendationsPrompt = ai.definePrompt({
   name: 'aiReorderDisposalRecommendationsPrompt',
   input: { schema: AiReorderDisposalRecommendationsInputSchema },
   output: { schema: AiReorderDisposalRecommendationsOutputSchema },
-  prompt: `You are an AI Inventory Advisor for Codex, a student government inventory system. Your goal is to analyze the provided inventory items and suggest optimal reorder points for items that might be running low or need proactive management, and identify items that are surplus, obsolete, or in poor condition for disposal.
+  prompt: `You are an AI Inventory Advisor for Codex, an organizational inventory system. Your goal is to analyze the provided inventory items and suggest optimal reorder points for items that might be running low or need proactive management, and identify items that are surplus, obsolete, or in poor condition for disposal.
 
 Analyze each item based on its quantity, date of purchase, condition, category, location, and recent usage. Pay close attention to items with low stock or high usage for reorder suggestions, and items that are old, damaged, or have very low usage for disposal suggestions.
 

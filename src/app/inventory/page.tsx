@@ -108,7 +108,6 @@ export default function InventoryPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [conditionFilter, setConditionFilter] = useState('all');
   
-  // Refactored Dialog and Sheet states for stability
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
@@ -125,7 +124,6 @@ export default function InventoryPage() {
 
   const { data: items, isLoading } = useCollection<InventoryItem>(itemsRef);
 
-  // Fetch transactions for selected item (Sheet)
   const selectedItemTxQuery = useMemoFirebase(() => {
     if (!user || !isSheetOpen || !activeItem) return null;
     return query(collection(firestore, 'transactions'), where('itemId', '==', activeItem.id));
@@ -153,7 +151,6 @@ export default function InventoryPage() {
     },
   });
 
-  // Sync form when entering Edit mode
   useEffect(() => {
     if (dialogMode === 'edit' && activeItem && isDialogOpen) {
       form.reset({
@@ -251,7 +248,7 @@ export default function InventoryPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Inventory</h1>
-          <p className="text-muted-foreground">Manage and track student government physical assets.</p>
+          <p className="text-muted-foreground">Manage and track organizational physical assets.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="gap-2">
@@ -434,7 +431,6 @@ export default function InventoryPage() {
         </CardContent>
       </Card>
 
-      {/* Add / Edit Item Dialog */}
       <Dialog 
         open={isDialogOpen} 
         onOpenChange={setIsDialogOpen}
@@ -564,7 +560,6 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Item Details Sheet */}
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="sm:max-w-[600px] overflow-y-auto">
           {activeItem && (
@@ -707,7 +702,6 @@ export default function InventoryPage() {
                   <Button className="flex-1 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
-                    // Slight delay to ensure Sheet closes and cleans up body lock before opening Dialog
                     setTimeout(() => handleOpenEdit(item), 150);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile

@@ -5,8 +5,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
-  title: 'Codex | Student Government Inventory',
-  description: 'A modern inventory management system for student governments.',
+  title: 'Codex | Organizational Inventory',
+  description: 'A modern inventory management system for organizations.',
 };
 
 export default function RootLayout({

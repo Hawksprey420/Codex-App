@@ -53,7 +53,7 @@ export default function LoginPage() {
             <Package className="h-8 w-8" />
           </div>
           <h1 className="text-4xl font-extrabold tracking-tight">Codex</h1>
-          <p className="text-muted-foreground">Smart Inventory for Student Governments</p>
+          <p className="text-muted-foreground">Smart Inventory for Organizations</p>
         </div>
 
         <Tabs defaultValue="signin" className="w-full" onValueChange={(v) => setAuthMode(v as 'signin' | 'signup')}>
