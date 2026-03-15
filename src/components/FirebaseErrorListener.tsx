@@ -7,33 +7,34 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * A component that listens for globally emitted 'permission-error' events.
- * Instead of throwing the error (which triggers the Next.js error overlay),
- * it displays a destructive toast to notify the user/developer of the issue
- * without halting the application's execution.
+ * Surfaces errors via a clean toast notification instead of a full-page crash.
  */
 export function FirebaseErrorListener() {
   const { toast } = useToast();
 
   useEffect(() => {
     const handleError = (error: FirestorePermissionError) => {
-      // Surface the error via a toast instead of throwing to prevent app "crashes".
-      // This keeps the UI interactive while notifying the developer of security rule denials.
+      const { method, path } = error.request;
+      // Clean up the path for the end-user display
+      const displayPath = path.replace('/databases/(default)/documents/', '');
+
       toast({
         variant: "destructive",
-        title: "Firestore Permission Error",
-        description: error.message,
-        duration: 10000, // Display for 10 seconds to allow for reading/copying context
+        title: "Access Denied",
+        description: `Your current role does not permit a ${method.toUpperCase()} operation on "${displayPath}".`,
+        duration: 8000,
       });
+
+      // Keep the full technical details in the console for the developer/AI
+      console.warn('Firestore Security Denial:', error.message, error.request);
     };
 
     errorEmitter.on('permission-error', handleError);
 
-    // Unsubscribe on unmount to prevent memory leaks.
     return () => {
       errorEmitter.off('permission-error', handleError);
     };
   }, [toast]);
 
-  // This component renders nothing visually on its own.
   return null;
 }
