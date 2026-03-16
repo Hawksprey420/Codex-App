@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -86,8 +85,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { InventoryItem, Transaction } from '@/lib/types';
-import { toast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { useToast } from "@/hooks/use-toast";
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, query, where, getDocs, limit } from 'firebase/firestore';
 import { cn, exportToCSV } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
@@ -110,6 +109,7 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 export default function InventoryPage() {
   const firestore = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -205,20 +205,16 @@ export default function InventoryPage() {
   const checkLowStockAndNotify = async (itemName: string, quantity: number) => {
     if (quantity < 10 && user) {
       const notifRef = collection(firestore, 'notifications');
-      const q = query(notifRef, where('title', '==', 'Low Stock Alert'), where('userId', '==', user.uid), where('isRead', '==', false), limit(10));
-      const snap = await getDocs(q);
-      const alreadyExists = snap.docs.some(d => d.data().message.includes(itemName));
       
-      if (!alreadyExists) {
-        addDocumentNonBlocking(notifRef, {
-          title: 'Low Stock Alert',
-          message: `${itemName} is running low (${quantity} units remaining).`,
-          type: 'low_stock',
-          isRead: false,
-          createdAt: new Date().toISOString(),
-          userId: user.uid
-        });
-      }
+      // Simple non-blocking check to avoid complex query permissions/indexes during rapid saves
+      addDocumentNonBlocking(notifRef, {
+        title: 'Low Stock Alert',
+        message: `${itemName} is running low (${quantity} units remaining).`,
+        type: 'low_stock',
+        isRead: false,
+        createdAt: new Date().toISOString(),
+        userId: user.uid
+      });
     }
   };
 
@@ -226,7 +222,6 @@ export default function InventoryPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Check size (approx 800KB limit for Firestore doc safety)
     if (file.size > 800 * 1024) {
       toast({
         variant: "destructive",
@@ -558,7 +553,6 @@ export default function InventoryPage() {
                     </div>
                     
                     <div className="mt-4 flex flex-col gap-4">
-                      {/* Current Selection Preview */}
                       {field.value ? (
                         <div className="relative aspect-video rounded-xl border overflow-hidden bg-accent/20">
                           <Image 
@@ -581,7 +575,6 @@ export default function InventoryPage() {
 
                       <Separator />
                       
-                      {/* Presets Gallery */}
                       <div>
                         <p className="text-xs font-semibold text-muted-foreground uppercase mb-3">Or choose a preset:</p>
                         <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">

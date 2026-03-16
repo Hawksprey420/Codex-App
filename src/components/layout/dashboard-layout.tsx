@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -51,7 +50,6 @@ import { doc, getDoc, collection, query, where, orderBy, limit } from "firebase/
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { InventoryItem } from "@/lib/types";
 
 const NAVIGATION = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -79,18 +77,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: viewerDoc } = useDoc(viewerRef);
 
   // Persistent Notifications from Firestore
+  // Simplified query to avoid index requirements in prototype
   const notificationsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
       collection(firestore, 'notifications'),
       where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
-      limit(20)
+      limit(50)
     );
   }, [firestore, user]);
 
-  const { data: notifications } = useCollection(notificationsQuery);
-  const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
+  const { data: notificationsData } = useCollection(notificationsQuery);
+  
+  // Sort in memory to avoid composite index requirements
+  const notifications = React.useMemo(() => {
+    if (!notificationsData) return [];
+    return [...notificationsData].sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [notificationsData]);
+
+  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const displayRoles = React.useMemo(() => {
     const r = [];

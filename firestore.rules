@@ -42,6 +42,11 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
+    // Explicit permissions for notifications to prevent background read/list crashes
+    match /notifications/{docId} {
+      allow get, list, create, update, delete: if isSignedIn();
+    }
+
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create, update: if isOwner(userId) || isAdmin();
@@ -77,11 +82,6 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if canManageInventory() && request.resource.data.performedByUserId == request.auth.uid;
       allow update, delete: if isAdmin();
-    }
-
-    // Explicit permissions for notifications to prevent background read crashes
-    match /notifications/{docId} {
-      allow read, write: if isSignedIn();
     }
 
     // Fallback for general testing/prototyping to prevent unexpected read crashes
