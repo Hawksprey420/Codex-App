@@ -75,3 +75,24 @@
     @apply bg-background text-foreground font-body transition-colors duration-300;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-checklist, #printable-checklist * {
+    visibility: visible;
+  }
+  #printable-checklist {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+    color: black !important;
+    padding: 20px;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

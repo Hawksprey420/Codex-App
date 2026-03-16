@@ -22,7 +22,8 @@ import {
   RefreshCw,
   Table as TableIcon,
   TrendingUp,
-  ArrowRight
+  ArrowRight,
+  Printer
 } from 'lucide-react';
 import { summarizeReport } from '@/ai/flows/ai-report-summaries-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -31,6 +32,7 @@ import { collection } from 'firebase/firestore';
 import { InventoryItem, Transaction } from '@/lib/types';
 import { exportToCSV } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 const REPORT_TYPES = [
   { id: 'inventory', title: 'Inventory Summary', desc: 'Complete list of assets with valuations.', icon: Briefcase },
@@ -64,7 +66,6 @@ export default function ReportsPage() {
     if (!items || !transactions) return;
     setSummarizing(true);
     try {
-      // Build a natural language representation of the current system state
       const lowStockNames = items.filter(i => i.quantity < 10).map(i => `${i.name} (${i.quantity})`).join(', ');
       const recentTx = transactions.slice(0, 5).map(t => `${t.userName} ${t.transactionType || t.type} ${t.itemName}`).join('; ');
       
@@ -97,6 +98,10 @@ export default function ReportsPage() {
       const lowStock = items.filter(i => i.quantity < 10);
       exportToCSV(lowStock, 'codex_low_stock_report');
     }
+  };
+
+  const handlePrintChecklist = () => {
+    window.print();
   };
 
   return (
@@ -148,7 +153,7 @@ export default function ReportsPage() {
               <CardTitle className="text-lg">{type.title}</CardTitle>
               <CardDescription className="text-xs">{type.desc}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-2">
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -158,6 +163,17 @@ export default function ReportsPage() {
               >
                 <Download className="h-3 w-3" /> Export to CSV
               </Button>
+              {type.id === 'inventory' && (
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  className="w-full gap-2"
+                  onClick={handlePrintChecklist}
+                  disabled={itemsLoading || !items || items.length === 0}
+                >
+                  <Printer className="h-3 w-3" /> PDF Audit Checklist
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -236,6 +252,64 @@ export default function ReportsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Hidden Printable Checklist Section */}
+      <div id="printable-checklist" className="hidden">
+        <div className="text-center mb-8 border-b pb-4">
+          <h1 className="text-2xl font-bold uppercase tracking-widest">Codex Inventory Audit Checklist</h1>
+          <p className="text-sm text-gray-600 mt-1">Generated on: {new Date().toLocaleString()}</p>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
+          <div>
+            <p><strong>Auditor Name:</strong> _________________________</p>
+          </div>
+          <div className="text-right">
+            <p><strong>Department/Area:</strong> _____________________</p>
+          </div>
+        </div>
+
+        <table className="w-full border-collapse border border-gray-300">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Asset ID</th>
+              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Item Name</th>
+              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Location</th>
+              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase">System Qty</th>
+              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase w-20">Actual Qty</th>
+              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Condition Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items?.map((item) => (
+              <tr key={item.id}>
+                <td className="border border-gray-300 px-3 py-2 text-[10px] font-mono">{item.id.slice(-6).toUpperCase()}</td>
+                <td className="border border-gray-300 px-3 py-2 text-xs font-bold">{item.name}</td>
+                <td className="border border-gray-300 px-3 py-2 text-xs">{item.location}</td>
+                <td className="border border-gray-300 px-3 py-2 text-center text-xs">{item.quantity}</td>
+                <td className="border border-gray-300 px-3 py-2 text-center border-b-2">_____</td>
+                <td className="border border-gray-300 px-3 py-2 text-[10px] text-gray-400 italic">Current: {item.statusCondition}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="mt-12 pt-8 border-t">
+          <p className="text-xs text-gray-500 italic">
+            <strong>Note:</strong> Discrepancies should be reported to the System Administrator and logged in the Transactions page immediately following the audit.
+          </p>
+          <div className="mt-8 flex justify-between items-end">
+            <div className="text-center w-64">
+              <div className="border-b border-black h-8 mb-1"></div>
+              <p className="text-[10px] uppercase">Auditor Signature</p>
+            </div>
+            <div className="text-center w-64">
+              <div className="border-b border-black h-8 mb-1"></div>
+              <p className="text-[10px] uppercase">Reviewer Signature (Admin)</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </DashboardLayout>
   );
 }
