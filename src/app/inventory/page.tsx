@@ -704,7 +704,7 @@ export default function InventoryPage() {
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <h4 className="font-semibold flex items-center gap-2">
-                      <開館日 className="h-4 w-4 text-primary" />
+                      <Building className="h-4 w-4 text-primary" />
                       Procurement Info
                     </h4>
                     <div className="space-y-2 text-sm">
