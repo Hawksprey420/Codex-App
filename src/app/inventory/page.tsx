@@ -34,7 +34,8 @@ import {
   Building,
   DollarSign,
   History,
-  Info
+  Info,
+  Check
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -87,6 +88,7 @@ import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, d
 import { collection, doc, query, where, getDocs, limit } from 'firebase/firestore';
 import { cn, exportToCSV } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const itemSchema = z.object({
   name: z.string().min(2, { message: "Item name must be at least 2 characters." }),
@@ -97,6 +99,7 @@ const itemSchema = z.object({
   supplier: z.string().optional(),
   cost: z.coerce.number().optional(),
   warrantyEndDate: z.string().optional(),
+  photoUrl: z.string().optional(),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -149,6 +152,7 @@ export default function InventoryPage() {
       supplier: "",
       cost: 0,
       warrantyEndDate: "",
+      photoUrl: "",
     },
   });
 
@@ -163,6 +167,7 @@ export default function InventoryPage() {
         supplier: activeItem.supplier || "",
         cost: activeItem.cost || 0,
         warrantyEndDate: activeItem.warrantyEndDate || "",
+        photoUrl: activeItem.photoUrl || "",
       });
     } else if (!isDialogOpen) {
       form.reset({
@@ -174,6 +179,7 @@ export default function InventoryPage() {
         supplier: "",
         cost: 0,
         warrantyEndDate: "",
+        photoUrl: "",
       });
     }
   }, [activeItem, dialogMode, isDialogOpen, form]);
@@ -193,7 +199,6 @@ export default function InventoryPage() {
   const checkLowStockAndNotify = async (itemName: string, quantity: number) => {
     if (quantity < 10 && user) {
       const notifRef = collection(firestore, 'notifications');
-      // Check if a notification for this item already exists and is unread
       const q = query(notifRef, where('title', '==', 'Low Stock Alert'), where('userId', '==', user.uid), where('isRead', '==', false), limit(10));
       const snap = await getDocs(q);
       const alreadyExists = snap.docs.some(d => d.data().message.includes(itemName));
@@ -384,7 +389,6 @@ export default function InventoryPage() {
                               width={48} 
                               height={48} 
                               className="object-cover"
-                              data-ai-hint="inventory item"
                             />
                           ) : (
                             <Package className="h-5 w-5 text-muted-foreground" />
@@ -465,7 +469,7 @@ export default function InventoryPage() {
         open={isDialogOpen} 
         onOpenChange={setIsDialogOpen}
       >
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Item' : 'Add New Inventory Item'}</DialogTitle>
             <DialogDescription>
@@ -473,113 +477,163 @@ export default function InventoryPage() {
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
               <FormField
                 control={form.control}
-                name="name"
+                name="photoUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Item Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Projector, Laptop..." {...field} />
-                    </FormControl>
+                    <FormLabel>Asset Image</FormLabel>
+                    <div className="grid grid-cols-4 gap-3 mt-2">
+                      {PlaceHolderImages.map((img) => (
+                        <div
+                          key={img.id}
+                          onClick={() => field.onChange(img.imageUrl)}
+                          className={cn(
+                            "relative aspect-square rounded-xl overflow-hidden cursor-pointer border-2 transition-all group",
+                            field.value === img.imageUrl 
+                              ? "border-primary ring-4 ring-primary/20" 
+                              : "border-transparent hover:border-primary/40"
+                          )}
+                        >
+                          <Image
+                            src={img.imageUrl}
+                            alt={img.description}
+                            fill
+                            className={cn(
+                              "object-cover transition-transform group-hover:scale-110",
+                              field.value !== img.imageUrl && "opacity-60 grayscale-[50%]"
+                            )}
+                          />
+                          {field.value === img.imageUrl && (
+                            <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
+                              <div className="bg-primary text-primary-foreground rounded-full p-1 shadow-lg">
+                                <Check className="h-4 w-4" />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="space-y-4">
                 <FormField
                   control={form.control}
-                  name="category"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel>Item Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Electronics" {...field} />
+                        <Input placeholder="e.g. Projector, Laptop..." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="quantity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Quantity</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Electronics" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="quantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quantity</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Storage Location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Room 402, Storage A" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="statusCondition"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Condition</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select condition" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="New">New</SelectItem>
+                            <SelectItem value="Good">Good</SelectItem>
+                            <SelectItem value="Fair">Fair</SelectItem>
+                            <SelectItem value="Poor">Poor</SelectItem>
+                            <SelectItem value="Damaged">Damaged</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="supplier"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Supplier (Optional)</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="cost"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cost (Optional)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
-              <FormField
-                control={form.control}
-                name="location"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Storage Location</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Room 402, Storage A" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="statusCondition"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Condition</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select condition" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="New">New</SelectItem>
-                        <SelectItem value="Good">Good</SelectItem>
-                        <SelectItem value="Fair">Fair</SelectItem>
-                        <SelectItem value="Poor">Poor</SelectItem>
-                        <SelectItem value="Damaged">Damaged</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="supplier"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Supplier (Optional)</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="cost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cost (Optional)</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+
               <DialogFooter className="pt-4">
                 <Button type="submit" className="w-full">
                   {dialogMode === 'edit' ? 'Save Changes' : 'Save Item'}
@@ -650,7 +704,7 @@ export default function InventoryPage() {
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <h4 className="font-semibold flex items-center gap-2">
-                      <DollarSign className="h-4 w-4 text-primary" />
+                      <開館日 className="h-4 w-4 text-primary" />
                       Procurement Info
                     </h4>
                     <div className="space-y-2 text-sm">
