@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -35,7 +35,10 @@ import {
   DollarSign,
   History,
   Info,
-  Check
+  Check,
+  Upload,
+  Image as ImageIcon,
+  X
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -116,7 +119,10 @@ export default function InventoryPage() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
   const [dialogMode, setDialogMode] = useState<'add' | 'edit'>('add');
+  const [isUploading, setIsUploading] = useState(false);
   
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -214,6 +220,37 @@ export default function InventoryPage() {
         });
       }
     }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Check size (approx 800KB limit for Firestore doc safety)
+    if (file.size > 800 * 1024) {
+      toast({
+        variant: "destructive",
+        title: "File too large",
+        description: "Please upload an image smaller than 800KB.",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      form.setValue('photoUrl', reader.result as string);
+      setIsUploading(false);
+    };
+    reader.onerror = () => {
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: "Could not read the selected image.",
+      });
+      setIsUploading(false);
+    };
+    reader.readAsDataURL(file);
   };
 
   function onSubmit(values: ItemFormValues) {
@@ -383,13 +420,15 @@ export default function InventoryPage() {
                       <TableCell>
                         <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border">
                           {item.photoUrl ? (
-                            <Image 
-                              src={item.photoUrl} 
-                              alt={item.name} 
-                              width={48} 
-                              height={48} 
-                              className="object-cover"
-                            />
+                            <div className="relative w-full h-full">
+                              <Image 
+                                src={item.photoUrl} 
+                                alt={item.name} 
+                                fill
+                                className="object-cover"
+                                unoptimized={item.photoUrl.startsWith('data:')}
+                              />
+                            </div>
                           ) : (
                             <Package className="h-5 w-5 text-muted-foreground" />
                           )}
@@ -469,7 +508,7 @@ export default function InventoryPage() {
         open={isDialogOpen} 
         onOpenChange={setIsDialogOpen}
       >
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[650px] max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Item' : 'Add New Inventory Item'}</DialogTitle>
             <DialogDescription>
@@ -483,37 +522,100 @@ export default function InventoryPage() {
                 name="photoUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Asset Image</FormLabel>
-                    <div className="grid grid-cols-4 gap-3 mt-2">
-                      {PlaceHolderImages.map((img) => (
-                        <div
-                          key={img.id}
-                          onClick={() => field.onChange(img.imageUrl)}
-                          className={cn(
-                            "relative aspect-square rounded-xl overflow-hidden cursor-pointer border-2 transition-all group",
-                            field.value === img.imageUrl 
-                              ? "border-primary ring-4 ring-primary/20" 
-                              : "border-transparent hover:border-primary/40"
-                          )}
+                    <div className="flex items-center justify-between">
+                      <FormLabel>Asset Image</FormLabel>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-2"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isUploading}
                         >
-                          <Image
-                            src={img.imageUrl}
-                            alt={img.description}
-                            fill
-                            className={cn(
-                              "object-cover transition-transform group-hover:scale-110",
-                              field.value !== img.imageUrl && "opacity-60 grayscale-[50%]"
-                            )}
+                          {isUploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                          Upload Custom
+                        </Button>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                        />
+                        {field.value && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-destructive"
+                            onClick={() => field.onChange("")}
+                          >
+                            <X className="h-3 w-3 mr-1" /> Remove
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="mt-4 flex flex-col gap-4">
+                      {/* Current Selection Preview */}
+                      {field.value ? (
+                        <div className="relative aspect-video rounded-xl border overflow-hidden bg-accent/20">
+                          <Image 
+                            src={field.value} 
+                            alt="Selected item" 
+                            fill 
+                            className="object-contain"
+                            unoptimized={field.value.startsWith('data:')}
                           />
-                          {field.value === img.imageUrl && (
-                            <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-                              <div className="bg-primary text-primary-foreground rounded-full p-1 shadow-lg">
-                                <Check className="h-4 w-4" />
-                              </div>
-                            </div>
-                          )}
+                          <div className="absolute bottom-2 right-2">
+                             <Badge className="bg-primary/90">Current Selection</Badge>
+                          </div>
                         </div>
-                      ))}
+                      ) : (
+                        <div className="aspect-video rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-muted-foreground bg-accent/10">
+                          <ImageIcon className="h-10 w-10 mb-2 opacity-20" />
+                          <p className="text-sm">No image selected</p>
+                        </div>
+                      )}
+
+                      <Separator />
+                      
+                      {/* Presets Gallery */}
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase mb-3">Or choose a preset:</p>
+                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                          {PlaceHolderImages.map((img) => (
+                            <div
+                              key={img.id}
+                              onClick={() => field.onChange(img.imageUrl)}
+                              className={cn(
+                                "relative aspect-square rounded-xl overflow-hidden cursor-pointer border-2 transition-all group",
+                                field.value === img.imageUrl 
+                                  ? "border-primary ring-4 ring-primary/20" 
+                                  : "border-transparent hover:border-primary/40"
+                              )}
+                            >
+                              <Image
+                                src={img.imageUrl}
+                                alt={img.description}
+                                fill
+                                className={cn(
+                                  "object-cover transition-transform group-hover:scale-110",
+                                  field.value !== img.imageUrl && field.value !== "" && "opacity-60 grayscale-[50%]"
+                                )}
+                              />
+                              {field.value === img.imageUrl && (
+                                <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
+                                  <div className="bg-primary text-primary-foreground rounded-full p-1 shadow-lg">
+                                    <Check className="h-3 w-3" />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                     <FormMessage />
                   </FormItem>
@@ -635,8 +737,8 @@ export default function InventoryPage() {
               </div>
 
               <DialogFooter className="pt-4">
-                <Button type="submit" className="w-full">
-                  {dialogMode === 'edit' ? 'Save Changes' : 'Save Item'}
+                <Button type="submit" className="w-full h-12 text-lg">
+                  {dialogMode === 'edit' ? 'Save Changes' : 'Create Asset Entry'}
                 </Button>
               </DialogFooter>
             </form>
@@ -662,13 +764,15 @@ export default function InventoryPage() {
                 <div className="flex flex-col md:flex-row gap-6">
                   <div className="w-full md:w-1/3 aspect-square rounded-xl bg-accent/30 flex items-center justify-center overflow-hidden border">
                     {activeItem.photoUrl ? (
-                      <Image 
-                        src={activeItem.photoUrl} 
-                        alt={activeItem.name} 
-                        width={200} 
-                        height={200} 
-                        className="object-cover w-full h-full"
-                      />
+                      <div className="relative w-full h-full">
+                        <Image 
+                          src={activeItem.photoUrl} 
+                          alt={activeItem.name} 
+                          fill
+                          className="object-cover"
+                          unoptimized={activeItem.photoUrl.startsWith('data:')}
+                        />
+                      </div>
                     ) : (
                       <Package className="h-12 w-12 text-muted-foreground/40" />
                     )}
