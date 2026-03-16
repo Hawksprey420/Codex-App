@@ -133,20 +133,18 @@ function TransactionsContent() {
     if (!transactions) return [];
     
     return transactions.filter(tx => {
-      const type = tx.transactionType || tx.type;
-      
       const matchesSearch = 
         tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         tx.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         tx.id?.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesType = typeFilter === 'all' || type === typeFilter;
+      const matchesType = typeFilter === 'all' || tx.transactionType === typeFilter;
       const matchesDeepAudit = !filterItemId || tx.itemId === filterItemId;
 
       return matchesSearch && matchesType && matchesDeepAudit;
     }).sort((a, b) => {
-      const dateA = new Date(a.transactionDate || a.timestamp || 0).getTime();
-      const dateB = new Date(b.transactionDate || b.timestamp || 0).getTime();
+      const dateA = new Date(a.transactionDate).getTime();
+      const dateB = new Date(b.transactionDate).getTime();
       return dateB - dateA;
     });
   }, [transactions, searchTerm, typeFilter, filterItemId]);
@@ -406,50 +404,44 @@ function TransactionsContent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTransactions.map((tx) => {
-                    const type = tx.transactionType || tx.type;
-                    const quantity = tx.quantityAffected || tx.quantity;
-                    const date = tx.transactionDate || tx.timestamp;
-
-                    return (
-                      <TableRow key={tx.id} className="hover:bg-accent/10">
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          #{tx.id.slice(-6).toUpperCase()}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div className={`p-1.5 rounded-full ${
-                              type === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
-                              type === 'Adjust' ? 'bg-gray-100 text-gray-600' : 
-                              type === 'Dispose' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
-                            }`}>
-                              {quantity < 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                            </div>
-                            <span className="text-sm font-medium">{type}</span>
+                  {filteredTransactions.map((tx) => (
+                    <TableRow key={tx.id} className="hover:bg-accent/10">
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        #{tx.id.slice(-6).toUpperCase()}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <div className={`p-1.5 rounded-full ${
+                            tx.transactionType === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
+                            tx.transactionType === 'Adjust' ? 'bg-gray-100 text-gray-600' : 
+                            tx.transactionType === 'Dispose' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'
+                          }`}>
+                            {tx.quantityAffected < 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-medium">{tx.itemName}</span>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={quantity > 0 ? 'default' : 'secondary'} className={quantity > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
-                            {quantity > 0 ? `+${quantity}` : quantity}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-sm">{tx.userName}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            {mounted && date ? new Date(date).toLocaleString() : '...'}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-xs italic text-muted-foreground line-clamp-1 max-w-[200px]">{tx.notes}</span>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                          <span className="text-sm font-medium">{tx.transactionType}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium">{tx.itemName}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={tx.quantityAffected > 0 ? 'default' : 'secondary'} className={tx.quantityAffected > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
+                          {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm">{tx.userName}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-xs italic text-muted-foreground line-clamp-1 max-w-[200px]">{tx.notes}</span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
               {filteredTransactions.length === 0 && (

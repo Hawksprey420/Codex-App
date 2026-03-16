@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -90,10 +89,10 @@ export default function DashboardPage() {
 
     // Populate counts from transactions
     transactions.forEach(tx => {
-      const txDateStr = tx.transactionDate || tx.timestamp;
+      const txDateStr = tx.transactionDate;
       if (!txDateStr) return;
       
-      const txDate = typeof txDateStr === 'string' ? parseISO(txDateStr) : new Date(txDateStr);
+      const txDate = parseISO(txDateStr);
       
       days.forEach(day => {
         if (isSameDay(startOfDay(txDate), startOfDay(day.date))) {
@@ -107,8 +106,8 @@ export default function DashboardPage() {
 
   const borrowedCount = useMemo(() => {
     if (!transactions) return 0;
-    const borrows = transactions.filter(tx => (tx.transactionType || tx.type) === 'Borrow').length;
-    const returns = transactions.filter(tx => (tx.transactionType || tx.type) === 'Return').length;
+    const borrows = transactions.filter(tx => tx.transactionType === 'Borrow').length;
+    const returns = transactions.filter(tx => tx.transactionType === 'Return').length;
     return Math.max(0, borrows - returns);
   }, [transactions]);
 
@@ -249,26 +248,26 @@ export default function DashboardPage() {
                   <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/30 transition-colors border border-transparent hover:border-accent">
                     <div className="flex items-center gap-4">
                       <div className={`p-2 rounded-full ${
-                        (tx.transactionType || tx.type) === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
-                        (tx.transactionType || tx.type) === 'Adjust' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-600'
+                        tx.transactionType === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
+                        tx.transactionType === 'Adjust' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-600'
                       }`}>
-                        {(tx.quantityAffected || tx.quantity) < 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                        {tx.quantityAffected < 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
                       </div>
                       <div>
                         <p className="text-sm font-medium leading-none">
                           <span className="font-bold">{tx.userName}</span> 
                           <span className="text-muted-foreground mx-1">performed</span>
-                          <span className="text-primary">{(tx.transactionType || tx.type)}</span>
+                          <span className="text-primary">{tx.transactionType}</span>
                           <span className="text-muted-foreground mx-1">on</span>
                           {tx.itemName}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {mounted && (tx.transactionDate || tx.timestamp) ? new Date(tx.transactionDate || tx.timestamp!).toLocaleString() : '...'}
+                          {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className={(tx.quantityAffected || tx.quantity) > 0 ? 'border-green-200 text-green-700' : 'border-orange-200 text-orange-700'}>
-                      {(tx.quantityAffected || tx.quantity) > 0 ? `+${tx.quantityAffected || tx.quantity}` : tx.quantityAffected || tx.quantity}
+                    <Badge variant="outline" className={tx.quantityAffected > 0 ? 'border-green-200 text-green-700' : 'border-orange-200 text-orange-700'}>
+                      {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
                     </Badge>
                   </div>
                 ))

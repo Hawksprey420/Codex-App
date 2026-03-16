@@ -31,11 +31,11 @@ export interface Transaction {
   id: string;
   itemId: string;
   itemName: string;
-  type: TransactionType;
-  quantity: number;
-  userId: string;
+  transactionType: TransactionType;
+  quantityAffected: number;
+  performedByUserId: string;
   userName: string;
-  timestamp: string;
+  transactionDate: string;
   notes?: string;
 }
 
@@ -48,4 +48,14 @@ export interface BorrowRecord {
   borrowDate: string;
   returnDate?: string;
   status: 'Borrowed' | 'Returned';
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'low_stock' | 'system' | 'alert';
+  isRead: boolean;
+  createdAt: string;
+  userId: string;
 }

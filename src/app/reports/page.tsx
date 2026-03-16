@@ -67,7 +67,7 @@ export default function ReportsPage() {
     setSummarizing(true);
     try {
       const lowStockNames = items.filter(i => i.quantity < 10).map(i => `${i.name} (${i.quantity})`).join(', ');
-      const recentTx = transactions.slice(0, 5).map(t => `${t.userName} ${t.transactionType || t.type} ${t.itemName}`).join('; ');
+      const recentTx = transactions.slice(0, 5).map(t => `${t.userName} ${t.transactionType} ${t.itemName}`).join('; ');
       
       const content = `
         System Snapshot as of ${new Date().toLocaleString()}:
@@ -235,10 +235,10 @@ export default function ReportsPage() {
               transactions.slice(0, 5).map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg border bg-accent/5">
                   <div className="flex items-center gap-3">
-                    <Badge variant="outline">{tx.transactionType || tx.type}</Badge>
+                    <Badge variant="outline">{tx.transactionType}</Badge>
                     <div>
                       <p className="text-sm font-medium">{tx.userName} adjusted {tx.itemName}</p>
-                      <p className="text-[10px] text-muted-foreground">{new Date(tx.transactionDate || tx.timestamp!).toLocaleString()}</p>
+                      <p className="text-[10px] text-muted-foreground">{new Date(tx.transactionDate).toLocaleString()}</p>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" asChild>
