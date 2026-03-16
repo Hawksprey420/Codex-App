@@ -37,7 +37,8 @@ import {
   Check,
   Upload,
   Image as ImageIcon,
-  X
+  X,
+  ArrowRight
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -81,6 +82,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import Image from 'next/image';
+import Link from 'next/link';
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -206,7 +208,6 @@ export default function InventoryPage() {
     if (quantity < 10 && user) {
       const notifRef = collection(firestore, 'notifications');
       
-      // Simple non-blocking check to avoid complex query permissions/indexes during rapid saves
       addDocumentNonBlocking(notifRef, {
         title: 'Low Stock Alert',
         message: `${itemName} is running low (${quantity} units remaining).`,
@@ -873,6 +874,12 @@ export default function InventoryPage() {
                           </Badge>
                         </div>
                       ))}
+                      
+                      <Button asChild variant="ghost" size="sm" className="w-full mt-2 gap-2 text-primary font-semibold hover:text-primary hover:bg-primary/10">
+                        <Link href={`/transactions?itemId=${activeItem.id}`}>
+                          View Full Audit Trail <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </Button>
                     </div>
                   ) : (
                     <p className="text-sm text-center text-muted-foreground py-8">No transaction logs for this item yet.</p>

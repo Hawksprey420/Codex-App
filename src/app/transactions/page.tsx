@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { 
   Card, 
@@ -26,7 +26,9 @@ import {
   Search,
   PlusCircle,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  X,
+  History
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -71,6 +73,7 @@ import { collection, doc } from 'firebase/firestore';
 import { InventoryItem, Transaction, TransactionType } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 const transactionSchema = z.object({
   itemId: z.string().min(1, { message: "Please select an item." }),
@@ -81,11 +84,16 @@ const transactionSchema = z.object({
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
 
-export default function TransactionsPage() {
+function TransactionsContent() {
   const [mounted, setMounted] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const filterItemId = searchParams.get('itemId');
+
   const firestore = useFirestore();
   const { user } = useUser();
 
@@ -116,17 +124,32 @@ export default function TransactionsPage() {
     setMounted(true);
   }, []);
 
-  const filteredTransactions = transactions?.filter(tx => {
-    const type = tx.transactionType || tx.type;
-    const matchesSearch = 
-      tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      tx.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      tx.id?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesType = typeFilter === 'all' || type === typeFilter;
+  const deepAuditItemName = useMemo(() => {
+    if (!filterItemId || !items) return null;
+    return items.find(i => i.id === filterItemId)?.name;
+  }, [filterItemId, items]);
 
-    return matchesSearch && matchesType;
-  }) || [];
+  const filteredTransactions = useMemo(() => {
+    if (!transactions) return [];
+    
+    return transactions.filter(tx => {
+      const type = tx.transactionType || tx.type;
+      
+      const matchesSearch = 
+        tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        tx.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        tx.id?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesType = typeFilter === 'all' || type === typeFilter;
+      const matchesDeepAudit = !filterItemId || tx.itemId === filterItemId;
+
+      return matchesSearch && matchesType && matchesDeepAudit;
+    }).sort((a, b) => {
+      const dateA = new Date(a.transactionDate || a.timestamp || 0).getTime();
+      const dateB = new Date(b.transactionDate || b.timestamp || 0).getTime();
+      return dateB - dateA;
+    });
+  }, [transactions, searchTerm, typeFilter, filterItemId]);
 
   function onSubmit(values: TransactionFormValues) {
     if (!transactionsRef || !user) return;
@@ -162,6 +185,12 @@ export default function TransactionsPage() {
       description: `Successfully logged ${values.type} for ${selectedItem.name}.`,
     });
   }
+
+  const clearDeepAudit = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('itemId');
+    router.replace(`/transactions?${params.toString()}`);
+  };
 
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
@@ -293,6 +322,27 @@ export default function TransactionsPage() {
         </div>
       </div>
 
+      {filterItemId && (
+        <Card className="bg-primary/5 border-primary/20">
+          <CardContent className="py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
+                <History className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm">Deep Audit Mode</h4>
+                <p className="text-xs text-muted-foreground italic">
+                  Showing full transaction history for: <span className="text-primary font-bold not-italic">{deepAuditItemName || 'Loading item...'}</span>
+                </p>
+              </div>
+            </div>
+            <Button variant="ghost" size="sm" onClick={clearDeepAudit} className="gap-2 text-muted-foreground hover:text-primary">
+              <X className="h-4 w-4" /> Exit Audit
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="border-none shadow-sm overflow-hidden">
         <CardHeader className="bg-card border-b px-6 py-4">
           <div className="flex flex-col md:flex-row gap-4 justify-between">
@@ -409,6 +459,7 @@ export default function TransactionsPage() {
                   <Button variant="link" onClick={() => {
                     setSearchTerm('');
                     setTypeFilter('all');
+                    if (filterItemId) clearDeepAudit();
                   }}>Reset search and filters</Button>
                 </div>
               )}
@@ -417,5 +468,13 @@ export default function TransactionsPage() {
         </CardContent>
       </Card>
     </DashboardLayout>
+  );
+}
+
+export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <TransactionsContent />
+    </Suspense>
   );
 }
