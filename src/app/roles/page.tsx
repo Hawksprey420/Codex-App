@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -68,7 +69,10 @@ export default function RolesPage() {
   // Safeguard: Ensure pointer events are restored when dialog is closed
   useEffect(() => {
     if (!userToDelete) {
-      document.body.style.pointerEvents = 'auto';
+      const timer = setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+      }, 100);
+      return () => clearTimeout(timer);
     }
   }, [userToDelete]);
 
@@ -291,7 +295,10 @@ export default function RolesPage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem 
                                 className="text-destructive focus:text-destructive"
-                                onClick={() => setUserToDelete(u)}
+                                onSelect={(e) => {
+                                  e.preventDefault();
+                                  setUserToDelete(u);
+                                }}
                               >
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete User

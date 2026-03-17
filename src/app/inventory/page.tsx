@@ -37,7 +37,7 @@ import {
   Info,
   Check,
   Upload,
-  Image as ImageIcon,
+  ImageIcon,
   X,
   ArrowRight
 } from 'lucide-react';
@@ -89,8 +89,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { InventoryItem, Transaction } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, doc, query, where, getDocs, limit } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { collection, doc, query, where } from 'firebase/firestore';
 import { cn, exportToCSV } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -133,7 +133,10 @@ export default function InventoryPage() {
   // Safeguard: Ensure pointer events are restored when all modals are closed
   useEffect(() => {
     if (!isDialogOpen && !isSheetOpen) {
-      document.body.style.pointerEvents = 'auto';
+      const timer = setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+      }, 100);
+      return () => clearTimeout(timer);
     }
   }, [isDialogOpen, isSheetOpen]);
 
@@ -475,14 +478,32 @@ export default function InventoryPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="gap-2" onClick={() => handleOpenDetails(item)}>
+                            <DropdownMenuItem 
+                              className="gap-2" 
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                handleOpenDetails(item);
+                              }}
+                            >
                               <Eye className="h-4 w-4" /> View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2" onClick={() => handleOpenEdit(item)}>
+                            <DropdownMenuItem 
+                              className="gap-2" 
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                handleOpenEdit(item);
+                              }}
+                            >
                               <Edit2 className="h-4 w-4" /> Edit Item
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(item.id)}>
+                            <DropdownMenuItem 
+                              className="gap-2 text-destructive" 
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                handleDelete(item.id);
+                              }}
+                            >
                               <Trash2 className="h-4 w-4" /> Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -868,17 +889,17 @@ export default function InventoryPage() {
                         <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-accent/20 border border-accent/30">
                           <div className="flex items-center gap-3">
                             <Badge variant="outline" className="h-6 text-[10px]">
-                              {tx.transactionType || tx.type}
+                              {tx.transactionType}
                             </Badge>
                             <div>
                               <p className="text-sm font-medium leading-none">{tx.userName}</p>
                               <p className="text-[10px] text-muted-foreground mt-1">
-                                {mounted && (tx.transactionDate || tx.timestamp) ? new Date(tx.transactionDate || tx.timestamp!).toLocaleString() : '...'}
+                                {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
                               </p>
                             </div>
                           </div>
-                          <Badge className={(tx.quantityAffected || tx.quantity) > 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}>
-                            {(tx.quantityAffected || tx.quantity) > 0 ? `+${tx.quantityAffected || tx.quantity}` : tx.quantityAffected || tx.quantity}
+                          <Badge className={tx.quantityAffected > 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}>
+                            {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
                           </Badge>
                         </div>
                       ))}
@@ -898,7 +919,7 @@ export default function InventoryPage() {
                   <Button className="flex-1 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
-                    // Slight delay to ensure Sheet closes and cleans up body scroll lock/pointer events
+                    // Delay ensure browser cleans up pointer events before opening the next modal
                     setTimeout(() => handleOpenEdit(item), 300);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile
