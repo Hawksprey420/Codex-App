@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo } from 'react';
@@ -72,7 +73,7 @@ export default function ReportsPage() {
       const content = `
         System Snapshot as of ${new Date().toLocaleString()}:
         Total Assets: ${stats.total} across multiple categories.
-        Estimated Inventory Value: $${stats.value.toLocaleString()}.
+        Estimated Inventory Value: ₱${stats.value.toLocaleString()}.
         Low Stock Items: ${lowStockNames || 'None'}.
         Recent Activity: ${recentTx || 'No recent transactions'}.
       `;
@@ -135,7 +136,7 @@ export default function ReportsPage() {
         <Card className="border-none shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription className="font-bold uppercase text-[10px]">Inventory Valuation</CardDescription>
-            <CardTitle className="text-3xl font-bold">${stats.value.toLocaleString()}</CardTitle>
+            <CardTitle className="text-3xl font-bold">₱{stats.value.toLocaleString()}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">Total estimated replacement cost</p>
