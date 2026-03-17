@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -129,18 +128,6 @@ export default function InventoryPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when no modals are open
-  useEffect(() => {
-    if (!isDialogOpen && !isSheetOpen) {
-      const timer = setTimeout(() => {
-        document.body.style.pointerEvents = 'auto';
-        document.body.style.overflow = 'auto';
-        document.body.classList.remove('no-scroll');
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [isDialogOpen, isSheetOpen]);
 
   const itemsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -483,8 +470,8 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault(); // CRITICAL: Stop dropdown from fighting Dialog for pointer lock
-                                handleOpenDetails(item);
+                                e.preventDefault(); 
+                                setTimeout(() => handleOpenDetails(item), 10);
                               }}
                             >
                               <Eye className="h-4 w-4" /> View Details
@@ -492,8 +479,8 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault(); // CRITICAL: Stop dropdown from fighting Dialog for pointer lock
-                                handleOpenEdit(item);
+                                e.preventDefault(); 
+                                setTimeout(() => handleOpenEdit(item), 10);
                               }}
                             >
                               <Edit2 className="h-4 w-4" /> Edit Item
@@ -921,7 +908,6 @@ export default function InventoryPage() {
                   <Button className="flex-1 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
-                    // Critical: Use a safer delay for sequential modal closing/opening
                     setTimeout(() => handleOpenEdit(item), 400);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile

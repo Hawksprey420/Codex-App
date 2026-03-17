@@ -70,7 +70,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useCollection, useFirestore, useMemoFirebase, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { InventoryItem, Transaction, TransactionType } from '@/lib/types';
+import { InventoryItem, Transaction } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -123,18 +123,6 @@ function TransactionsContent() {
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when modal is closed
-  useEffect(() => {
-    if (!isDialogOpen) {
-      const timer = setTimeout(() => {
-        document.body.style.pointerEvents = 'auto';
-        document.body.style.overflow = 'auto';
-        document.body.classList.remove('no-scroll');
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [isDialogOpen]);
 
   const deepAuditItemName = useMemo(() => {
     if (!filterItemId || !items) return null;

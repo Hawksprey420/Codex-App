@@ -76,6 +76,15 @@
   }
 }
 
+/* 
+ * NUCLEAR INTERACTIVITY FIX
+ * Prevents Radix UI / Shadcn from locking up the browser by ensuring 
+ * pointer events are ALWAYS active on the body, even if the library tries to lock them.
+ */
+body {
+  pointer-events: auto !important;
+}
+
 @media print {
   body * {
     visibility: hidden;

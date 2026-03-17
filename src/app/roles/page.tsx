@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -65,18 +64,6 @@ export default function RolesPage() {
   const firestore = useFirestore();
   const { user: currentUser } = useUser();
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
-
-  // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when modal is closed
-  useEffect(() => {
-    if (!userToDelete) {
-      const timer = setTimeout(() => {
-        document.body.style.pointerEvents = 'auto';
-        document.body.style.overflow = 'auto';
-        document.body.classList.remove('no-scroll');
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [userToDelete]);
 
   // Check if current user is admin
   const adminDocRef = useMemoFirebase(() => currentUser ? doc(firestore, 'roles_admins', currentUser.uid) : null, [firestore, currentUser]);
@@ -298,8 +285,8 @@ export default function RolesPage() {
                               <DropdownMenuItem 
                                 className="text-destructive focus:text-destructive"
                                 onSelect={(e) => {
-                                  e.preventDefault(); // CRITICAL: Prevent dropdown selection from fighting the alert dialog
-                                  setUserToDelete(u);
+                                  e.preventDefault(); 
+                                  setTimeout(() => setUserToDelete(u), 10);
                                 }}
                               >
                                 <Trash2 className="mr-2 h-4 w-4" />
