@@ -47,7 +47,7 @@ import {
   DropdownMenuContent, 
   DropdownMenuItem, 
   DropdownMenuTrigger,
-  DropdownMenuLabel,
+  DropdownMenuLabel, 
   DropdownMenuSeparator,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem
@@ -130,12 +130,15 @@ export default function InventoryPage() {
     setMounted(true);
   }, []);
 
-  // Safeguard: Ensure pointer events are restored when all modals are closed
+  // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when no modals are open
   useEffect(() => {
     if (!isDialogOpen && !isSheetOpen) {
+      // Small timeout to allow Radix UI's internal cleanup to potentially fire first
       const timer = setTimeout(() => {
         document.body.style.pointerEvents = 'auto';
-      }, 100);
+        // Force cleanup of any lingering modal classes
+        document.body.classList.remove('no-scroll');
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [isDialogOpen, isSheetOpen]);
@@ -481,7 +484,7 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault();
+                                e.preventDefault(); // Critical: Prevent menu closure race condition
                                 handleOpenDetails(item);
                               }}
                             >
@@ -490,7 +493,7 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault();
+                                e.preventDefault(); // Critical: Prevent menu closure race condition
                                 handleOpenEdit(item);
                               }}
                             >
@@ -919,8 +922,8 @@ export default function InventoryPage() {
                   <Button className="flex-1 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
-                    // Delay ensure browser cleans up pointer events before opening the next modal
-                    setTimeout(() => handleOpenEdit(item), 300);
+                    // Critical: Use a safer delay for sequential modal closing/opening
+                    setTimeout(() => handleOpenEdit(item), 400);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile
                   </Button>
