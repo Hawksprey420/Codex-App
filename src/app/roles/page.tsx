@@ -19,13 +19,47 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useCollection, useFirestore, useMemoFirebase, useUser, setDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
+import { 
+  useCollection, 
+  useFirestore, 
+  useMemoFirebase, 
+  useUser, 
+  setDocumentNonBlocking, 
+  deleteDocumentNonBlocking, 
+  useDoc 
+} from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { Loader2, Shield, ShieldAlert, ShieldCheck, Users as UsersIcon, AlertCircle } from 'lucide-react';
+import { 
+  Loader2, 
+  Shield, 
+  ShieldAlert, 
+  ShieldCheck, 
+  Users as UsersIcon, 
+  AlertCircle,
+  Trash2,
+  MoreVertical
+} from 'lucide-react';
 import { User } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function RolesPage() {
   const firestore = useFirestore();
@@ -60,7 +94,6 @@ export default function RolesPage() {
         description: `User access has been restricted.`,
       });
     } else {
-      // Existence of document grants role. We can store the user's basic info for reference.
       const targetUser = users?.find(u => u.id === userId);
       setDocumentNonBlocking(roleDocRef, {
         id: userId,
@@ -74,6 +107,34 @@ export default function RolesPage() {
         description: `User now has additional privileges.`,
       });
     }
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    if (!currentUser) return;
+    if (userId === currentUser.uid) {
+      toast({
+        variant: "destructive",
+        title: "Action Prohibited",
+        description: "You cannot delete your own administrative profile.",
+      });
+      return;
+    }
+
+    // 1. Delete profile
+    const userProfileRef = doc(firestore, 'users', userId);
+    deleteDocumentNonBlocking(userProfileRef);
+
+    // 2. Cleanup role collections
+    const rolePaths = ['roles_admins', 'roles_inventory_officers', 'roles_viewers'];
+    rolePaths.forEach(path => {
+      const roleRef = doc(firestore, path, userId);
+      deleteDocumentNonBlocking(roleRef);
+    });
+
+    toast({
+      title: "User deleted",
+      description: "Profile and all associated roles have been removed.",
+    });
   };
 
   if (isAdminCheckLoading) {
@@ -153,20 +214,20 @@ export default function RolesPage() {
       <Card>
         <CardHeader>
           <CardTitle>User Directory</CardTitle>
-          <CardDescription>Assign specific roles to registered organization members.</CardDescription>
+          <CardDescription>Assign specific roles or remove access for organization members.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {usersLoading ? (
             <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
           ) : (
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead>User</TableHead>
                   <TableHead className="text-center">Admin</TableHead>
                   <TableHead className="text-center">Officer</TableHead>
                   <TableHead className="text-center">Viewer</TableHead>
-                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead className="w-[80px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -174,12 +235,16 @@ export default function RolesPage() {
                   const isAdmin = admins?.some(a => a.id === u.id) || false;
                   const isOfficer = officers?.some(o => o.id === u.id) || false;
                   const isViewer = viewers?.some(v => v.id === u.id) || false;
+                  const isSelf = u.id === currentUser?.uid;
 
                   return (
-                    <TableRow key={u.id}>
+                    <TableRow key={u.id} className="hover:bg-accent/5">
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{u.firstName} {u.lastName}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{u.firstName} {u.lastName}</span>
+                            {isSelf && <Badge variant="secondary" className="text-[10px] h-4">You</Badge>}
+                          </div>
                           <span className="text-xs text-muted-foreground">{u.email}</span>
                         </div>
                       </TableCell>
@@ -208,7 +273,43 @@ export default function RolesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {u.id === currentUser?.uid && <Badge variant="outline">You</Badge>}
+                        {!isSelf && (
+                          <AlertDialog>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete User
+                                  </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action will remove {u.firstName}'s profile and revoke all organizational access levels. 
+                                  This cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  onClick={() => handleDeleteUser(u.id)}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Delete Profile
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -222,8 +323,8 @@ export default function RolesPage() {
       <div className="bg-orange-50 border border-orange-100 p-4 rounded-lg flex items-start gap-3 dark:bg-orange-900/10 dark:border-orange-900/20">
         <ShieldAlert className="h-5 w-5 text-orange-600 mt-0.5" />
         <div className="text-sm text-orange-800 dark:text-orange-200">
-          <p className="font-bold">Security Tip</p>
-          <p>Roles are stored in denormalized collections for maximum performance and security rule independence. Changes take effect instantly across the organization.</p>
+          <p className="font-bold">Security Note</p>
+          <p>Deleting a user profile removes their internal data and permissions but does not delete their Firebase Authentication account. To fully remove an account, an administrator must use the Firebase Console.</p>
         </div>
       </div>
     </DashboardLayout>
