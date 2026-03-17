@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -128,6 +129,13 @@ export default function InventoryPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Safeguard: Ensure pointer events are restored when all modals are closed
+  useEffect(() => {
+    if (!isDialogOpen && !isSheetOpen) {
+      document.body.style.pointerEvents = 'auto';
+    }
+  }, [isDialogOpen, isSheetOpen]);
 
   const itemsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -890,7 +898,8 @@ export default function InventoryPage() {
                   <Button className="flex-1 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
-                    setTimeout(() => handleOpenEdit(item), 150);
+                    // Slight delay to ensure Sheet closes and cleans up body scroll lock/pointer events
+                    setTimeout(() => handleOpenEdit(item), 300);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile
                   </Button>
