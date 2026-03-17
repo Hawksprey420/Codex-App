@@ -276,6 +276,7 @@ export default function ReportsPage() {
               <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Asset ID</th>
               <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Item Name</th>
               <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Location</th>
+              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase">Acquisition</th>
               <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase">System Qty</th>
               <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase w-20">Actual Qty</th>
               <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Condition Notes</th>
@@ -287,6 +288,7 @@ export default function ReportsPage() {
                 <td className="border border-gray-300 px-3 py-2 text-[10px] font-mono">{item.id.slice(-6).toUpperCase()}</td>
                 <td className="border border-gray-300 px-3 py-2 text-xs font-bold">{item.name}</td>
                 <td className="border border-gray-300 px-3 py-2 text-xs">{item.location}</td>
+                <td className="border border-gray-300 px-3 py-2 text-center text-[10px]">{item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString() : 'N/A'}</td>
                 <td className="border border-gray-300 px-3 py-2 text-center text-xs">{item.quantity}</td>
                 <td className="border border-gray-300 px-3 py-2 text-center border-b-2">_____</td>
                 <td className="border border-gray-300 px-3 py-2 text-[10px] text-gray-400 italic">Current: {item.statusCondition}</td>

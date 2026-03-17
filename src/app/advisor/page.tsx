@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -49,11 +50,14 @@ export default function AdvisorPage() {
         id: item.id,
         name: item.name,
         quantity: item.quantity,
-        dateOfPurchase: item.dateOfPurchase,
+        acquisitionDate: item.acquisitionDate || new Date().toISOString(),
         statusCondition: item.statusCondition,
         category: item.category,
         location: item.location,
-        last30DayUsage: item.last30DayUsage || 0
+        last30DayUsage: item.last30DayUsage || 0,
+        supplier: item.supplier,
+        cost: item.cost,
+        warrantyEndDate: item.warrantyEndDate
       }));
 
       const result = await aiReorderDisposalRecommendations({ items: itemsForAi });
@@ -111,7 +115,7 @@ export default function AdvisorPage() {
             <h3 className="text-xl font-semibold mb-2">Ready to Optimize?</h3>
             <p className="text-muted-foreground max-w-md mb-8">
               Click the button above to let the AI analyze your item usage patterns, 
-              purchase history, and current stock levels from your database.
+              acquisition history, and current stock levels from your database.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-2xl">
               <div className="flex flex-col items-center gap-2">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -100,6 +101,7 @@ const itemSchema = z.object({
   quantity: z.coerce.number().min(0, { message: "Quantity cannot be negative." }),
   location: z.string().min(2, { message: "Location is required." }),
   statusCondition: z.enum(["New", "Good", "Fair", "Poor", "Damaged"]),
+  acquisitionDate: z.string().min(1, { message: "Acquisition date is required." }),
   supplier: z.string().optional(),
   cost: z.coerce.number().optional(),
   warrantyEndDate: z.string().optional(),
@@ -157,6 +159,7 @@ export default function InventoryPage() {
       quantity: 1,
       location: "",
       statusCondition: "New",
+      acquisitionDate: new Date().toISOString().split('T')[0],
       supplier: "",
       cost: 0,
       warrantyEndDate: "",
@@ -172,6 +175,7 @@ export default function InventoryPage() {
         quantity: activeItem.quantity,
         location: activeItem.location,
         statusCondition: activeItem.statusCondition,
+        acquisitionDate: activeItem.acquisitionDate ? new Date(activeItem.acquisitionDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
         supplier: activeItem.supplier || "",
         cost: activeItem.cost || 0,
         warrantyEndDate: activeItem.warrantyEndDate || "",
@@ -184,6 +188,7 @@ export default function InventoryPage() {
         quantity: 1,
         location: "",
         statusCondition: "New",
+        acquisitionDate: new Date().toISOString().split('T')[0],
         supplier: "",
         cost: 0,
         warrantyEndDate: "",
@@ -263,7 +268,6 @@ export default function InventoryPage() {
     } else {
       const newItem = {
         ...values,
-        dateOfPurchase: new Date().toISOString(),
         last30DayUsage: 0,
       };
       addDocumentNonBlocking(itemsRef, newItem);
@@ -310,6 +314,17 @@ export default function InventoryPage() {
   };
 
   const activeFiltersCount = (categoryFilter !== 'all' ? 1 : 0) + (conditionFilter !== 'all' ? 1 : 0);
+
+  // Focus cleanup effect to prevent freezing
+  useEffect(() => {
+    if (!isDialogOpen && !isSheetOpen) {
+      const timer = setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+        document.body.classList.remove('no-scroll');
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [isDialogOpen, isSheetOpen]);
 
   return (
     <DashboardLayout>
@@ -520,7 +535,14 @@ export default function InventoryPage() {
 
       <Dialog 
         open={isDialogOpen} 
-        onOpenChange={setIsDialogOpen}
+        onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) {
+            setTimeout(() => {
+              document.body.style.pointerEvents = 'auto';
+            }, 300);
+          }
+        }}
       >
         <DialogContent className="sm:max-w-[650px] max-h-[95vh] overflow-y-auto">
           <DialogHeader>
@@ -721,6 +743,35 @@ export default function InventoryPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
+                    name="acquisitionDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Date of Acquisition</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="warrantyEndDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Warranty End Date</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
                     name="supplier"
                     render={({ field }) => (
                       <FormItem>
@@ -758,7 +809,14 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+      <Sheet open={isSheetOpen} onOpenChange={(open) => {
+        setIsSheetOpen(open);
+        if (!open) {
+          setTimeout(() => {
+            document.body.style.pointerEvents = 'auto';
+          }, 300);
+        }
+      }}>
         <SheetContent className="sm:max-w-[600px] overflow-y-auto">
           {activeItem && (
             <>
@@ -833,9 +891,9 @@ export default function InventoryPage() {
                         <span className="font-medium">{activeItem.supplier || 'Not specified'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Purchase Date</span>
+                        <span className="text-muted-foreground">Acquisition Date</span>
                         <span className="font-medium">
-                          {mounted && activeItem.dateOfPurchase ? new Date(activeItem.dateOfPurchase).toLocaleDateString() : 'N/A'}
+                          {mounted && activeItem.acquisitionDate ? new Date(activeItem.acquisitionDate).toLocaleDateString() : 'N/A'}
                         </span>
                       </div>
                     </div>

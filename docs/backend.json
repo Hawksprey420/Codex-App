@@ -51,6 +51,10 @@
         },
         "statusCondition": {
           "type": "string"
+        },
+        "acquisitionDate": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [

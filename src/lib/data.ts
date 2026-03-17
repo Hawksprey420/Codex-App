@@ -1,3 +1,4 @@
+
 import { InventoryItem, Transaction, BorrowRecord, User } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
@@ -14,7 +15,7 @@ export const MOCK_ITEMS: InventoryItem[] = [
     quantity: 5,
     category: 'Electronics',
     location: 'Storage Room A',
-    dateOfPurchase: '2023-05-15T00:00:00Z',
+    acquisitionDate: '2023-05-15T00:00:00Z',
     statusCondition: 'Good',
     supplier: 'Tech Solutions Inc.',
     cost: 1200,
@@ -28,7 +29,7 @@ export const MOCK_ITEMS: InventoryItem[] = [
     quantity: 25,
     category: 'Furniture',
     location: 'Main Office',
-    dateOfPurchase: '2022-10-10T00:00:00Z',
+    acquisitionDate: '2022-10-10T00:00:00Z',
     statusCondition: 'Fair',
     cost: 150,
     last30DayUsage: 2

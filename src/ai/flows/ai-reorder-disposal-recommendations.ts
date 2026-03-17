@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI Inventory Advisor that provides suggestions for optimal reorder points and identifies items for disposal.
@@ -16,10 +17,10 @@ const AiReorderDisposalRecommendationsInputSchema = z.object({
       id: z.string().describe('Unique identifier for the inventory item.'),
       name: z.string().describe('Name of the inventory item.'),
       quantity: z.number().describe('Current quantity of the item in stock.'),
-      dateOfPurchase: z
+      acquisitionDate: z
         .string()
         .datetime()
-        .describe('Date when the item was purchased (ISO 8601 format).'),
+        .describe('Date when the item was acquired (ISO 8601 format).'),
       statusCondition: z
         .string()
         .describe('Current condition or status of the item (e.g., new, used, damaged).'),
@@ -83,7 +84,7 @@ const aiReorderDisposalRecommendationsPrompt = ai.definePrompt({
   output: { schema: AiReorderDisposalRecommendationsOutputSchema },
   prompt: `You are an AI Inventory Advisor for Codex, an organizational inventory system. Your goal is to analyze the provided inventory items and suggest optimal reorder points for items that might be running low or need proactive management, and identify items that are surplus, obsolete, or in poor condition for disposal.
 
-Analyze each item based on its quantity, date of purchase, condition, category, location, and recent usage. Pay close attention to items with low stock or high usage for reorder suggestions, and items that are old, damaged, or have very low usage for disposal suggestions.
+Analyze each item based on its quantity, acquisition date, condition, category, location, and recent usage. Pay close attention to items with low stock or high usage for reorder suggestions, and items that are old, damaged, or have very low usage for disposal suggestions.
 
 For reorder recommendations, consider items that are essential, frequently used, or have quantities below a reasonable threshold based on their usage. Suggest a numerical reorder point and a brief reason.
 
@@ -96,7 +97,7 @@ Items:
   - ID: {{{id}}}
     Name: {{{name}}}
     Quantity: {{{quantity}}}
-    Date of Purchase: {{{dateOfPurchase}}}
+    Acquisition Date: {{{acquisitionDate}}}
     Condition: {{{statusCondition}}}
     Category: {{{category}}}
     Location: {{{location}}}

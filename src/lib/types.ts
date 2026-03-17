@@ -1,3 +1,4 @@
+
 export type Role = 'Admin' | 'Inventory Officer' | 'Viewer';
 
 export interface User {
@@ -16,7 +17,7 @@ export interface InventoryItem {
   quantity: number;
   category: string;
   location: string;
-  dateOfPurchase: string;
+  acquisitionDate: string;
   statusCondition: ItemCondition;
   supplier?: string;
   cost?: number;
