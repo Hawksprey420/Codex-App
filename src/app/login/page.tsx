@@ -10,16 +10,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Package, ShieldCheck, Zap, Mail, Lock, UserPlus, LogIn, Info, Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [localLoading, setLocalLoading] = useState(false);
 
   useEffect(() => {
     if (user && !isUserLoading) {
@@ -27,27 +29,61 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleQuickLogin = () => {
-    initiateAnonymousSignIn(auth);
-  };
-
-  const handleGoogleLogin = () => {
-    setIsRedirecting(true);
-    initiateGoogleSignIn(auth);
-  };
-
-  const handleEmailAuth = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) return;
-
-    if (authMode === 'signin') {
-      initiateEmailSignIn(auth, email, password);
-    } else {
-      initiateEmailSignUp(auth, email, password);
+  const handleQuickLogin = async () => {
+    setLocalLoading(true);
+    try {
+      await initiateAnonymousSignIn(auth);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Guest Login Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+      setLocalLoading(false);
     }
   };
 
-  const isPending = isUserLoading || isRedirecting;
+  const handleGoogleLogin = async () => {
+    setLocalLoading(true);
+    try {
+      await initiateGoogleSignIn(auth);
+      // Success will be handled by the useEffect redirect
+    } catch (error: any) {
+      // If the user closes the popup or it's blocked, we reset the loading state
+      console.error("Google Auth Error:", error);
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: error.code === 'auth/popup-blocked' 
+          ? "The login popup was blocked by your browser. Please allow popups for this site."
+          : (error.message || "Could not complete Google sign-in."),
+      });
+      setLocalLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return;
+
+    setLocalLoading(true);
+    try {
+      if (authMode === 'signin') {
+        await initiateEmailSignIn(auth, email, password);
+      } else {
+        await initiateEmailSignUp(auth, email, password);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: authMode === 'signin' ? "Sign In Failed" : "Sign Up Failed",
+        description: error.message || "Check your credentials and try again.",
+      });
+      setLocalLoading(false);
+    }
+  };
+
+  const isPending = isUserLoading || localLoading;
 
   return (
     <div className="min-h-screen bg-accent/20 flex items-center justify-center p-4">
@@ -133,7 +169,7 @@ export default function LoginPage() {
                   className="w-full h-11 gap-2 border-primary/20 hover:bg-primary/5 transition-colors"
                   disabled={isPending}
                 >
-                  {isRedirecting ? (
+                  {localLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <svg className="h-4 w-4" viewBox="0 0 24 24">
