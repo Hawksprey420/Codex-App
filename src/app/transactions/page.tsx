@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
@@ -47,7 +48,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@/components/form";
 import {
   Select,
   SelectContent,
@@ -123,6 +124,18 @@ function TransactionsContent() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when modal is closed
+  useEffect(() => {
+    if (!isDialogOpen) {
+      const timer = setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+        document.body.style.overflow = 'auto';
+        document.body.classList.remove('no-scroll');
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isDialogOpen]);
 
   const deepAuditItemName = useMemo(() => {
     if (!filterItemId || !items) return null;

@@ -71,8 +71,9 @@ export default function RolesPage() {
     if (!userToDelete) {
       const timer = setTimeout(() => {
         document.body.style.pointerEvents = 'auto';
+        document.body.style.overflow = 'auto';
         document.body.classList.remove('no-scroll');
-      }, 150);
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [userToDelete]);
@@ -297,7 +298,7 @@ export default function RolesPage() {
                               <DropdownMenuItem 
                                 className="text-destructive focus:text-destructive"
                                 onSelect={(e) => {
-                                  e.preventDefault(); // Critical: Prevent menu closure race condition
+                                  e.preventDefault(); // CRITICAL: Prevent dropdown selection from fighting the alert dialog
                                   setUserToDelete(u);
                                 }}
                               >

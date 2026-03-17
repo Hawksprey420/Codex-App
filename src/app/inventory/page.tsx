@@ -133,12 +133,11 @@ export default function InventoryPage() {
   // AGGRESSIVE UI FIX: Ensure pointer events are ALWAYS restored when no modals are open
   useEffect(() => {
     if (!isDialogOpen && !isSheetOpen) {
-      // Small timeout to allow Radix UI's internal cleanup to potentially fire first
       const timer = setTimeout(() => {
         document.body.style.pointerEvents = 'auto';
-        // Force cleanup of any lingering modal classes
+        document.body.style.overflow = 'auto';
         document.body.classList.remove('no-scroll');
-      }, 150);
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [isDialogOpen, isSheetOpen]);
@@ -484,7 +483,7 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault(); // Critical: Prevent menu closure race condition
+                                e.preventDefault(); // CRITICAL: Stop dropdown from fighting Dialog for pointer lock
                                 handleOpenDetails(item);
                               }}
                             >
@@ -493,7 +492,7 @@ export default function InventoryPage() {
                             <DropdownMenuItem 
                               className="gap-2" 
                               onSelect={(e) => {
-                                e.preventDefault(); // Critical: Prevent menu closure race condition
+                                e.preventDefault(); // CRITICAL: Stop dropdown from fighting Dialog for pointer lock
                                 handleOpenEdit(item);
                               }}
                             >
