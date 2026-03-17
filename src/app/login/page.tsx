@@ -51,12 +51,21 @@ export default function LoginPage() {
     } catch (error: any) {
       // If the user closes the popup or it's blocked, we reset the loading state
       console.error("Google Auth Error:", error);
+      
+      let errorMessage = error.message || "Could not complete Google sign-in.";
+      
+      if (error.code === 'auth/popup-blocked') {
+        errorMessage = "The login popup was blocked by your browser. Please allow popups for this site.";
+      } else if (error.code === 'auth/unauthorized-domain') {
+        errorMessage = "This domain is not authorized for Firebase Auth. Please add it to 'Authorized domains' in the Firebase Console.";
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        errorMessage = "The login window was closed before finishing. Please try again.";
+      }
+
       toast({
         variant: "destructive",
         title: "Authentication Error",
-        description: error.code === 'auth/popup-blocked' 
-          ? "The login popup was blocked by your browser. Please allow popups for this site."
-          : (error.message || "Could not complete Google sign-in."),
+        description: errorMessage,
       });
       setLocalLoading(false);
     }
