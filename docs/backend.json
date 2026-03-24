@@ -92,6 +92,10 @@
         "transactionDate": {
           "type": "string",
           "format": "date-time"
+        },
+        "relatedTransactionId": {
+          "type": "string",
+          "description": "The ID of the original borrow transaction being returned."
         }
       }
     },

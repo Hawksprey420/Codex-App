@@ -38,6 +38,7 @@ export interface Transaction {
   userName: string;
   transactionDate: string;
   notes?: string;
+  relatedTransactionId?: string;
 }
 
 export interface BorrowRecord {

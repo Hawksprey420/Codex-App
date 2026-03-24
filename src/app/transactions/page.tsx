@@ -132,6 +132,16 @@ function TransactionsContent() {
     return items.find(i => i.id === filterItemId)?.name;
   }, [filterItemId, items]);
 
+  // Track which borrow IDs have already been returned
+  const returnedBorrowIds = useMemo(() => {
+    if (!transactions) return new Set<string>();
+    return new Set(
+      transactions
+        .filter(tx => tx.transactionType === 'Return' && tx.relatedTransactionId)
+        .map(tx => tx.relatedTransactionId as string)
+    );
+  }, [transactions]);
+
   const filteredTransactions = useMemo(() => {
     if (!transactions) return [];
     
@@ -158,7 +168,6 @@ function TransactionsContent() {
     const selectedItem = items?.find(i => i.id === values.itemId);
     if (!selectedItem) return;
 
-    // ERROR CATCHER: Prevent stock-reducing transactions if stock is insufficient
     const isStockReducing = ['Borrow', 'Issue-Use', 'Dispose'].includes(values.type);
     if (isStockReducing && (selectedItem.quantity + values.quantity) < 0) {
       toast({
@@ -204,14 +213,17 @@ function TransactionsContent() {
     const selectedItem = items.find(i => i.id === tx.itemId);
     if (!selectedItem) return;
 
+    const returnQuantity = Math.abs(tx.quantityAffected);
+
     const newTransaction = {
       itemId: tx.itemId,
       itemName: selectedItem.name,
       transactionType: 'Return',
-      quantityAffected: 1, 
+      quantityAffected: returnQuantity, 
       performedByUserId: user.uid,
       userName: user.displayName || user.email || "Unknown User",
       transactionDate: new Date().toISOString(),
+      relatedTransactionId: tx.id,
       notes: `Quick return for borrow event #${tx.id.slice(-6).toUpperCase()}`,
     };
 
@@ -219,7 +231,7 @@ function TransactionsContent() {
 
     const itemDocRef = doc(firestore, 'items', tx.itemId);
     updateDocumentNonBlocking(itemDocRef, {
-      quantity: (selectedItem.quantity || 0) + 1
+      quantity: (selectedItem.quantity || 0) + returnQuantity
     });
 
     toast({
@@ -248,7 +260,6 @@ function TransactionsContent() {
     return () => subscription.unsubscribe();
   }, [form]);
 
-  // Robust interactivity cleanup fix
   useEffect(() => {
     if (!isDialogOpen) {
       const timer = setTimeout(() => {
@@ -507,7 +518,7 @@ function TransactionsContent() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        {tx.transactionType === 'Borrow' && (
+                        {tx.transactionType === 'Borrow' && !returnedBorrowIds.has(tx.id) && (
                           <Button 
                             variant="ghost" 
                             size="sm" 
@@ -516,6 +527,13 @@ function TransactionsContent() {
                           >
                             <RotateCcw className="h-3.5 w-3.5" /> Return
                           </Button>
+                        )}
+                        {tx.transactionType === 'Borrow' && returnedBorrowIds.has(tx.id) && (
+                          <div className="flex items-center justify-end text-green-600">
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                              Returned
+                            </Badge>
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
