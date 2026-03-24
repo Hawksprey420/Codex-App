@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
@@ -22,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { 
   ArrowUpRight, 
   ArrowDownRight, 
+  ArrowRight,
   Filter, 
   Download, 
   Search,
