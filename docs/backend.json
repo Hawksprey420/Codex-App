@@ -96,6 +96,10 @@
         "relatedTransactionId": {
           "type": "string",
           "description": "The ID of the original borrow transaction being returned."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional information or comments about the transaction."
         }
       }
     },

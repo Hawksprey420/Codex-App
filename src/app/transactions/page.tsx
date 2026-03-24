@@ -30,7 +30,13 @@ import {
   AlertCircle,
   X,
   History,
-  RotateCcw
+  RotateCcw,
+  Eye,
+  Info,
+  Calendar,
+  User,
+  Package,
+  ClipboardList
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -67,6 +73,13 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -76,6 +89,7 @@ import { InventoryItem, Transaction } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { Separator } from '@/components/ui/separator';
 
 const transactionSchema = z.object({
   itemId: z.string().min(1, { message: "Please select an item." }),
@@ -89,6 +103,8 @@ type TransactionFormValues = z.infer<typeof transactionSchema>;
 function TransactionsContent() {
   const [mounted, setMounted] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [activeTransaction, setActiveTransaction] = useState<Transaction | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   
@@ -127,12 +143,16 @@ function TransactionsContent() {
     setMounted(true);
   }, []);
 
+  const activeItemInfo = useMemo(() => {
+    if (!activeTransaction || !items) return null;
+    return items.find(i => i.id === activeTransaction.itemId);
+  }, [activeTransaction, items]);
+
   const deepAuditItemName = useMemo(() => {
     if (!filterItemId || !items) return null;
     return items.find(i => i.id === filterItemId)?.name;
   }, [filterItemId, items]);
 
-  // Track which borrow IDs have already been returned
   const returnedBorrowIds = useMemo(() => {
     if (!transactions) return new Set<string>();
     return new Set(
@@ -240,6 +260,11 @@ function TransactionsContent() {
     });
   };
 
+  const handleOpenDetails = (tx: Transaction) => {
+    setActiveTransaction(tx);
+    setIsSheetOpen(true);
+  };
+
   const clearDeepAudit = () => {
     const params = new URLSearchParams(searchParams);
     params.delete('itemId');
@@ -260,14 +285,16 @@ function TransactionsContent() {
     return () => subscription.unsubscribe();
   }, [form]);
 
+  // Robust interactivity cleanup
   useEffect(() => {
-    if (!isDialogOpen) {
+    if (!isDialogOpen && !isSheetOpen) {
       const timer = setTimeout(() => {
         document.body.style.pointerEvents = 'auto';
+        document.body.classList.remove('no-scroll');
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [isDialogOpen]);
+  }, [isDialogOpen, isSheetOpen]);
 
   return (
     <DashboardLayout>
@@ -451,7 +478,10 @@ function TransactionsContent() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     className="text-center justify-center font-medium text-primary"
-                    onClick={() => setTypeFilter('all')}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setTypeFilter('all');
+                    }}
                   >
                     Clear Filter
                   </DropdownMenuItem>
@@ -477,7 +507,7 @@ function TransactionsContent() {
                     <TableHead className="font-semibold">Quantity</TableHead>
                     <TableHead className="font-semibold">Performed By</TableHead>
                     <TableHead className="font-semibold">Date & Time</TableHead>
-                    <TableHead className="w-[120px]"></TableHead>
+                    <TableHead className="w-[140px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -518,23 +548,32 @@ function TransactionsContent() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        {tx.transactionType === 'Borrow' && !returnedBorrowIds.has(tx.id) && (
+                        <div className="flex items-center justify-end gap-1">
                           <Button 
                             variant="ghost" 
-                            size="sm" 
-                            className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
-                            onClick={() => handleQuickReturn(tx)}
+                            size="icon" 
+                            className="h-8 w-8 text-muted-foreground hover:text-primary"
+                            onClick={() => handleOpenDetails(tx)}
                           >
-                            <RotateCcw className="h-3.5 w-3.5" /> Return
+                            <Eye className="h-4 w-4" />
                           </Button>
-                        )}
-                        {tx.transactionType === 'Borrow' && returnedBorrowIds.has(tx.id) && (
-                          <div className="flex items-center justify-end text-green-600">
+                          
+                          {tx.transactionType === 'Borrow' && !returnedBorrowIds.has(tx.id) && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                              onClick={() => handleQuickReturn(tx)}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" /> Return
+                            </Button>
+                          )}
+                          {tx.transactionType === 'Borrow' && returnedBorrowIds.has(tx.id) && (
                             <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                               Returned
                             </Badge>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -555,6 +594,125 @@ function TransactionsContent() {
           )}
         </CardContent>
       </Card>
+
+      <Sheet open={isSheetOpen} onOpenChange={(open) => {
+        setIsSheetOpen(open);
+        if (!open) {
+          setTimeout(() => {
+            document.body.style.pointerEvents = 'auto';
+          }, 300);
+        }
+      }}>
+        <SheetContent className="sm:max-w-[500px] overflow-y-auto">
+          {activeTransaction && (
+            <>
+              <SheetHeader className="mb-6">
+                <SheetTitle className="text-2xl flex items-center gap-2">
+                  <Info className="h-6 w-6 text-primary" />
+                  Transaction Details
+                </SheetTitle>
+                <SheetDescription>
+                  Full audit log for event #{activeTransaction.id.slice(-6).toUpperCase()}
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="space-y-8">
+                <div className="p-6 rounded-2xl bg-accent/20 border border-accent/30 space-y-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <Badge className={cn(
+                        "mb-2",
+                        activeTransaction.transactionType === 'Borrow' && "bg-blue-100 text-blue-700",
+                        activeTransaction.transactionType === 'Return' && "bg-green-100 text-green-700",
+                        activeTransaction.transactionType === 'Dispose' && "bg-red-100 text-red-700",
+                        activeTransaction.transactionType === 'Adjust' && "bg-slate-100 text-slate-700",
+                        activeTransaction.transactionType === 'Issue-Use' && "bg-orange-100 text-orange-700",
+                      )}>
+                        {activeTransaction.transactionType}
+                      </Badge>
+                      <h3 className="text-xl font-bold">{activeTransaction.itemName}</h3>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground uppercase font-semibold">Change</p>
+                      <p className={cn(
+                        "text-lg font-bold",
+                        activeTransaction.quantityAffected > 0 ? "text-green-600" : "text-orange-600"
+                      )}>
+                        {activeTransaction.quantityAffected > 0 ? `+${activeTransaction.quantityAffected}` : activeTransaction.quantityAffected} units
+                      </p>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 text-sm">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">Date & Time:</span>
+                      <span className="text-muted-foreground">{new Date(activeTransaction.transactionDate).toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">Performed By:</span>
+                      <span className="text-muted-foreground">{activeTransaction.userName}</span>
+                    </div>
+                    <div className="flex items-start gap-3 text-sm">
+                      <ClipboardList className="h-4 w-4 text-muted-foreground mt-0.5" />
+                      <div className="flex-1">
+                        <span className="font-medium block mb-1">Additional Notes:</span>
+                        <p className="text-muted-foreground bg-white/50 p-3 rounded-lg border border-accent italic">
+                          {activeTransaction.notes || "No additional comments provided."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="font-semibold flex items-center gap-2 text-sm text-muted-foreground uppercase tracking-wider">
+                    <Package className="h-4 w-4" />
+                    Associated Item Status
+                  </h4>
+                  {activeItemInfo ? (
+                    <Card className="border-none bg-accent/10">
+                      <CardContent className="p-4 grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Current Stock</p>
+                          <p className="text-lg font-bold">{activeItemInfo.quantity} units</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Category</p>
+                          <Badge variant="outline">{activeItemInfo.category}</Badge>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Storage Location</p>
+                          <p className="text-sm font-medium">{activeItemInfo.location}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="p-4 rounded-lg bg-muted text-xs text-muted-foreground italic flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4" />
+                      Item details unavailable or item has been deleted.
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-6 flex gap-3">
+                  <Button asChild className="flex-1 gap-2" variant="outline">
+                    <a href={`/inventory?searchTerm=${activeTransaction.itemName}`}>
+                      Go to Asset <ArrowRight className="h-4 w-4" />
+                    </a>
+                  </Button>
+                  <Button className="flex-1 bg-primary" onClick={() => setIsSheetOpen(false)}>
+                    Close Log
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </DashboardLayout>
   );
 }
