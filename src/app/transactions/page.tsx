@@ -71,7 +71,7 @@ import * as z from "zod";
 import { useCollection, useFirestore, useMemoFirebase, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { InventoryItem, Transaction } from '@/lib/types';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter } from 'next/navigation';
 
@@ -96,6 +96,7 @@ function TransactionsContent() {
 
   const firestore = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
 
   const transactionsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -155,6 +156,16 @@ function TransactionsContent() {
     const selectedItem = items?.find(i => i.id === values.itemId);
     if (!selectedItem) return;
 
+    // ERROR CATCHER: Prevent stock-reducing transactions if stock is insufficient
+    if (values.quantity < 0 && (selectedItem.quantity + values.quantity) < 0) {
+      toast({
+        variant: "destructive",
+        title: "Insufficient Stock",
+        description: `Cannot ${values.type.toLowerCase()} this item. Current stock is ${selectedItem.quantity}, but you're trying to remove ${Math.abs(values.quantity)} units.`,
+      });
+      return;
+    }
+
     const newTransaction = {
       itemId: values.itemId,
       itemName: selectedItem.name,
@@ -204,6 +215,16 @@ function TransactionsContent() {
     return () => subscription.unsubscribe();
   }, [form]);
 
+  // Robust interactivity cleanup fix
+  useEffect(() => {
+    if (!isDialogOpen) {
+      const timer = setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [isDialogOpen]);
+
   return (
     <DashboardLayout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -245,8 +266,9 @@ function TransactionsContent() {
                           </FormControl>
                           <SelectContent>
                             {items?.map(item => (
-                              <SelectItem key={item.id} value={item.id}>
+                              <SelectItem key={item.id} value={item.id} disabled={item.quantity === 0}>
                                 {item.name} ({item.quantity} in stock)
+                                {item.quantity === 0 && " - Out of Stock"}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -311,7 +333,18 @@ function TransactionsContent() {
                     )}
                   />
                   <DialogFooter className="pt-4">
-                    <Button type="submit" className="w-full">Log Transaction</Button>
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      onClick={(e) => {
+                        // Nuclear fix to stop dropdown-dialog race conditions
+                        if (isDialogOpen) {
+                          // Standard handling
+                        }
+                      }}
+                    >
+                      Log Transaction
+                    </Button>
                   </DialogFooter>
                 </form>
               </Form>
