@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
@@ -28,7 +29,8 @@ import {
   Loader2,
   AlertCircle,
   X,
-  History
+  History,
+  RotateCcw
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -157,7 +159,8 @@ function TransactionsContent() {
     if (!selectedItem) return;
 
     // ERROR CATCHER: Prevent stock-reducing transactions if stock is insufficient
-    if (values.quantity < 0 && (selectedItem.quantity + values.quantity) < 0) {
+    const isStockReducing = ['Borrow', 'Issue-Use', 'Dispose'].includes(values.type);
+    if (isStockReducing && (selectedItem.quantity + values.quantity) < 0) {
       toast({
         variant: "destructive",
         title: "Insufficient Stock",
@@ -194,6 +197,36 @@ function TransactionsContent() {
       description: `Successfully logged ${values.type} for ${selectedItem.name}.`,
     });
   }
+
+  const handleQuickReturn = (tx: Transaction) => {
+    if (!transactionsRef || !user || !items) return;
+    
+    const selectedItem = items.find(i => i.id === tx.itemId);
+    if (!selectedItem) return;
+
+    const newTransaction = {
+      itemId: tx.itemId,
+      itemName: selectedItem.name,
+      transactionType: 'Return',
+      quantityAffected: 1, 
+      performedByUserId: user.uid,
+      userName: user.displayName || user.email || "Unknown User",
+      transactionDate: new Date().toISOString(),
+      notes: `Quick return for borrow event #${tx.id.slice(-6).toUpperCase()}`,
+    };
+
+    addDocumentNonBlocking(transactionsRef, newTransaction);
+
+    const itemDocRef = doc(firestore, 'items', tx.itemId);
+    updateDocumentNonBlocking(itemDocRef, {
+      quantity: (selectedItem.quantity || 0) + 1
+    });
+
+    toast({
+      title: "Item Returned",
+      description: `Successfully recorded return for ${selectedItem.name}.`,
+    });
+  };
 
   const clearDeepAudit = () => {
     const params = new URLSearchParams(searchParams);
@@ -265,12 +298,18 @@ function TransactionsContent() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {items?.map(item => (
-                              <SelectItem key={item.id} value={item.id} disabled={item.quantity === 0}>
-                                {item.name} ({item.quantity} in stock)
-                                {item.quantity === 0 && " - Out of Stock"}
-                              </SelectItem>
-                            ))}
+                            {items?.map(item => {
+                              const selectedType = form.watch('type');
+                              const isStockReducing = ['Borrow', 'Issue-Use', 'Dispose'].includes(selectedType);
+                              const isDisabled = isStockReducing && item.quantity === 0;
+                              
+                              return (
+                                <SelectItem key={item.id} value={item.id} disabled={isDisabled}>
+                                  {item.name} ({item.quantity} in stock)
+                                  {isDisabled && " - Out of Stock"}
+                                </SelectItem>
+                              );
+                            })}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -336,12 +375,6 @@ function TransactionsContent() {
                     <Button 
                       type="submit" 
                       className="w-full"
-                      onClick={(e) => {
-                        // Nuclear fix to stop dropdown-dialog race conditions
-                        if (isDialogOpen) {
-                          // Standard handling
-                        }
-                      }}
                     >
                       Log Transaction
                     </Button>
@@ -433,7 +466,7 @@ function TransactionsContent() {
                     <TableHead className="font-semibold">Quantity</TableHead>
                     <TableHead className="font-semibold">Performed By</TableHead>
                     <TableHead className="font-semibold">Date & Time</TableHead>
-                    <TableHead className="font-semibold">Notes</TableHead>
+                    <TableHead className="w-[120px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -455,7 +488,10 @@ function TransactionsContent() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">{tx.itemName}</span>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{tx.itemName}</span>
+                          <span className="text-[10px] italic text-muted-foreground truncate max-w-[150px]">{tx.notes}</span>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant={tx.quantityAffected > 0 ? 'default' : 'secondary'} className={tx.quantityAffected > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
@@ -470,8 +506,17 @@ function TransactionsContent() {
                           {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
                         </span>
                       </TableCell>
-                      <TableCell>
-                        <span className="text-xs italic text-muted-foreground line-clamp-1 max-w-[200px]">{tx.notes}</span>
+                      <TableCell className="text-right">
+                        {tx.transactionType === 'Borrow' && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                            onClick={() => handleQuickReturn(tx)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" /> Return
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
