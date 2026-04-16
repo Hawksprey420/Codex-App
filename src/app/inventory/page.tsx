@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -372,18 +371,18 @@ export default function InventoryPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Inventory</h1>
-          <p className="text-muted-foreground">Manage and track organizational physical assets.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Inventory</h1>
+          <p className="text-sm text-muted-foreground">Manage and track organizational physical assets.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2" onClick={handleExport} disabled={isLoading || filteredItems.length === 0}>
-            <FileDown className="h-4 w-4" /> Export CSV
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button variant="outline" className="flex-1 sm:flex-none gap-2" onClick={handleExport} disabled={isLoading || filteredItems.length === 0}>
+            <FileDown className="h-4 w-4" /> <span className="hidden sm:inline">Export</span>
           </Button>
           
           <Button 
-            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+            className="flex-1 sm:flex-none gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={handleOpenAdd}
           >
             <Plus className="h-4 w-4" /> Add Item
@@ -392,23 +391,23 @@ export default function InventoryPage() {
       </div>
 
       <Card className="border-none shadow-sm overflow-hidden">
-        <CardHeader className="bg-card border-b px-6 py-4">
-          <div className="flex flex-col md:flex-row gap-4 justify-between">
-            <div className="relative max-w-sm w-full">
+        <CardHeader className="bg-card border-b px-4 md:px-6 py-4">
+          <div className="flex flex-col lg:flex-row gap-4 justify-between">
+            <div className="relative w-full lg:max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search items, categories, or locations..." 
+                placeholder="Search inventory..." 
                 className="pl-9 h-10 border-muted-foreground/20"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-10 gap-2 border-muted-foreground/20">
+                  <Button variant="outline" size="sm" className="h-10 gap-2 border-muted-foreground/20 shrink-0">
                     {sortOrder === 'asc' ? <SortAsc className="h-4 w-4" /> : <SortDesc className="h-4 w-4" />}
-                    Sort: {sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}
+                    <span className="hidden sm:inline">Sort:</span> {sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -430,9 +429,9 @@ export default function InventoryPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className={cn("h-10 gap-2 border-muted-foreground/20", activeFiltersCount > 0 && "bg-primary/5 border-primary/30")}>
+                  <Button variant="outline" size="sm" className={cn("h-10 gap-2 border-muted-foreground/20 shrink-0", activeFiltersCount > 0 && "bg-primary/5 border-primary/30")}>
                     <Filter className="h-4 w-4" /> 
-                    Filters
+                    <span className="hidden sm:inline">Filters</span>
                     {activeFiltersCount > 0 && (
                       <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center rounded-full bg-primary text-primary-foreground">
                         {activeFiltersCount}
@@ -510,12 +509,12 @@ export default function InventoryPage() {
               <Table>
                 <TableHeader className="bg-accent/30">
                   <TableRow>
-                    <TableHead className="w-[80px]"></TableHead>
+                    <TableHead className="w-[60px] md:w-[80px]"></TableHead>
                     <TableHead className="font-semibold">Item Name</TableHead>
-                    <TableHead className="font-semibold">Category</TableHead>
+                    <TableHead className="hidden md:table-cell font-semibold">Category</TableHead>
                     <TableHead className="font-semibold text-center">Stock</TableHead>
-                    <TableHead className="font-semibold">Location</TableHead>
-                    <TableHead className="font-semibold">Condition</TableHead>
+                    <TableHead className="hidden lg:table-cell font-semibold">Location</TableHead>
+                    <TableHead className="hidden sm:table-cell font-semibold">Condition</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -523,7 +522,7 @@ export default function InventoryPage() {
                   {filteredItems.map((item) => (
                     <TableRow key={item.id} className="hover:bg-accent/10 transition-colors group">
                       <TableCell>
-                        <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border">
+                        <div className="h-10 w-10 md:h-12 md:w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border">
                           {item.photoUrl ? (
                             <div className="relative w-full h-full">
                               <Image 
@@ -541,11 +540,16 @@ export default function InventoryPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{item.name}</span>
-                          <span className="text-xs text-muted-foreground">ID: {item.id.slice(-6).toUpperCase()}</span>
+                          <span className="font-medium text-sm md:text-base">{item.name}</span>
+                          <span className="text-[10px] md:text-xs text-muted-foreground">ID: {item.id.slice(-6).toUpperCase()}</span>
+                          <span className="md:hidden mt-1">
+                            <Badge variant="outline" className="text-[10px] h-4 py-0 font-normal border-muted-foreground/30">
+                              {item.category}
+                            </Badge>
+                          </span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <Badge variant="outline" className="font-normal border-muted-foreground/30">
                           {item.category}
                         </Badge>
@@ -553,20 +557,20 @@ export default function InventoryPage() {
                       <TableCell className="text-center">
                         <div className="flex flex-col items-center justify-center gap-1">
                           <span className={cn(
-                            "font-bold",
+                            "font-bold text-sm md:text-base",
                             item.quantity === 0 ? "text-red-600" : item.quantity < 10 ? "text-orange-600" : ""
                           )}>
                             {item.quantity}
                           </span>
-                          {item.quantity === 0 && <Badge variant="destructive" className="h-4 text-[8px] uppercase px-1">Out</Badge>}
-                          {item.quantity > 0 && item.quantity < 10 && <Badge variant="secondary" className="h-4 text-[8px] uppercase px-1 bg-orange-100 text-orange-700">Low</Badge>}
+                          {item.quantity === 0 && <Badge variant="destructive" className="h-3 md:h-4 text-[7px] md:text-[8px] uppercase px-1">Out</Badge>}
+                          {item.quantity > 0 && item.quantity < 10 && <Badge variant="secondary" className="h-3 md:h-4 text-[7px] md:text-[8px] uppercase px-1 bg-orange-100 text-orange-700">Low</Badge>}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden lg:table-cell">
                         <span className="text-sm">{item.location}</span>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className={`
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant="secondary" className={`text-[10px] md:text-xs
                           ${item.statusCondition === 'New' ? 'bg-green-50 text-green-700' : ''}
                           ${item.statusCondition === 'Good' ? 'bg-blue-50 text-blue-700' : ''}
                           ${item.statusCondition === 'Fair' ? 'bg-orange-50 text-orange-700' : ''}
@@ -647,7 +651,7 @@ export default function InventoryPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-[650px] max-h-[95vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[650px] w-[95vw] max-h-[90vh] overflow-y-auto p-4 md:p-6">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Item' : 'Add New Inventory Item'}</DialogTitle>
             <DialogDescription>
@@ -655,7 +659,7 @@ export default function InventoryPage() {
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 md:space-y-6 py-2">
               <FormField
                 control={form.control}
                 name="photoUrl"
@@ -673,7 +677,7 @@ export default function InventoryPage() {
                           disabled={isUploading}
                         >
                           {isUploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                          Upload Custom
+                          <span className="hidden sm:inline">Upload</span>
                         </Button>
                         <input
                           type="file"
@@ -682,17 +686,6 @@ export default function InventoryPage() {
                           accept="image/*"
                           onChange={handleFileUpload}
                         />
-                        {field.value && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 px-2 text-destructive"
-                            onClick={() => field.onChange("")}
-                          >
-                            <X className="h-3 w-3 mr-1" /> Remove
-                          </Button>
-                        )}
                       </div>
                     </div>
                     
@@ -706,49 +699,36 @@ export default function InventoryPage() {
                             className="object-contain"
                             unoptimized={field.value.startsWith('data:')}
                           />
-                          <div className="absolute bottom-2 right-2">
-                             <Badge className="bg-primary/90">Current Selection</Badge>
-                          </div>
                         </div>
                       ) : (
                         <div className="aspect-video rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-muted-foreground bg-accent/10">
                           <ImageIcon className="h-10 w-10 mb-2 opacity-20" />
-                          <p className="text-sm">No image selected</p>
+                          <p className="text-xs">No image selected</p>
                         </div>
                       )}
 
                       <Separator />
                       
                       <div>
-                        <p className="text-xs font-semibold text-muted-foreground uppercase mb-3">Or choose a preset:</p>
-                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                        <p className="text-[10px] font-semibold text-muted-foreground uppercase mb-2">Or choose a preset:</p>
+                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                           {PlaceHolderImages.map((img) => (
                             <div
                               key={img.id}
                               onClick={() => field.onChange(img.imageUrl)}
                               className={cn(
-                                "relative aspect-square rounded-xl overflow-hidden cursor-pointer border-2 transition-all group",
+                                "relative aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all",
                                 field.value === img.imageUrl 
-                                  ? "border-primary ring-4 ring-primary/20" 
-                                  : "border-transparent hover:border-primary/40"
+                                  ? "border-primary ring-2 ring-primary/20" 
+                                  : "border-transparent"
                               )}
                             >
                               <Image
                                 src={img.imageUrl}
                                 alt={img.description}
                                 fill
-                                className={cn(
-                                  "object-cover transition-transform group-hover:scale-110",
-                                  field.value !== img.imageUrl && field.value !== "" && "opacity-60 grayscale-[50%]"
-                                )}
+                                className="object-cover"
                               />
-                              {field.value === img.imageUrl && (
-                                <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-                                  <div className="bg-primary text-primary-foreground rounded-full p-1 shadow-lg">
-                                    <Check className="h-3 w-3" />
-                                  </div>
-                                </div>
-                              )}
                             </div>
                           ))}
                         </div>
@@ -767,7 +747,7 @@ export default function InventoryPage() {
                     <FormItem>
                       <FormLabel>Item Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Projector, Laptop..." {...field} />
+                        <Input placeholder="e.g. Projector..." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -782,7 +762,7 @@ export default function InventoryPage() {
                       <FormItem>
                         <FormLabel>Category</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Electronics" {...field} />
+                          <Input placeholder="Electronics" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -809,9 +789,9 @@ export default function InventoryPage() {
                     name="location"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Storage Location</FormLabel>
+                        <FormLabel>Location</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Room 402, Storage A" {...field} />
+                          <Input placeholder="Room 402" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -826,7 +806,7 @@ export default function InventoryPage() {
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select condition" />
+                              <SelectValue placeholder="Select" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -849,7 +829,7 @@ export default function InventoryPage() {
                     name="acquisitionDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Date of Acquisition</FormLabel>
+                        <FormLabel>Acquired</FormLabel>
                         <FormControl>
                           <Input type="date" {...field} />
                         </FormControl>
@@ -862,7 +842,7 @@ export default function InventoryPage() {
                     name="warrantyEndDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Warranty End Date</FormLabel>
+                        <FormLabel>Warranty</FormLabel>
                         <FormControl>
                           <Input type="date" {...field} />
                         </FormControl>
@@ -871,40 +851,11 @@ export default function InventoryPage() {
                     )}
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="supplier"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Supplier (Optional)</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="cost"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cost (Optional)</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
               </div>
 
-              <DialogFooter className="pt-4">
-                <Button type="submit" className="w-full h-12 text-lg">
-                  {dialogMode === 'edit' ? 'Save Changes' : 'Create Asset Entry'}
+              <DialogFooter className="pt-2">
+                <Button type="submit" className="w-full h-11">
+                  {dialogMode === 'edit' ? 'Save Changes' : 'Create Asset'}
                 </Button>
               </DialogFooter>
             </form>
@@ -920,22 +871,22 @@ export default function InventoryPage() {
           }, 300);
         }
       }}>
-        <SheetContent className="sm:max-w-[600px] overflow-y-auto">
+        <SheetContent className="w-full sm:max-w-[540px] overflow-y-auto p-4 md:p-6">
           {activeItem && (
             <>
               <SheetHeader className="mb-6">
-                <SheetTitle className="text-2xl flex items-center gap-2">
-                  <Info className="h-6 w-6 text-primary" />
+                <SheetTitle className="text-xl md:text-2xl flex items-center gap-2">
+                  <Info className="h-5 w-5 md:h-6 md:w-6 text-primary" />
                   Item Information
                 </SheetTitle>
                 <SheetDescription>
-                  Full profile and activity log for {activeItem.name}
+                  Full profile and activity log
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="space-y-8">
-                <div className="flex flex-col md:flex-row gap-6">
-                  <div className="w-full md:w-1/3 aspect-square rounded-xl bg-accent/30 flex items-center justify-center overflow-hidden border">
+              <div className="space-y-6 md:space-y-8">
+                <div className="flex flex-col sm:flex-row gap-4 md:gap-6">
+                  <div className="w-full sm:w-1/3 aspect-square rounded-xl bg-accent/30 flex items-center justify-center overflow-hidden border">
                     {activeItem.photoUrl ? (
                       <div className="relative w-full h-full">
                         <Image 
@@ -950,26 +901,26 @@ export default function InventoryPage() {
                       <Package className="h-12 w-12 text-muted-foreground/40" />
                     )}
                   </div>
-                  <div className="flex-1 space-y-4">
+                  <div className="flex-1 space-y-3">
                     <div>
-                      <h3 className="text-xl font-bold">{activeItem.name}</h3>
+                      <h3 className="text-lg md:text-xl font-bold">{activeItem.name}</h3>
                       <Badge variant="outline" className="mt-1">{activeItem.category}</Badge>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase font-semibold">Stock Status</p>
-                        <p className={`text-lg font-bold ${activeItem.quantity < 10 ? 'text-orange-600' : 'text-green-600'}`}>
+                        <p className="text-[10px] text-muted-foreground uppercase font-semibold">Stock</p>
+                        <p className={`text-base md:text-lg font-bold ${activeItem.quantity < 10 ? 'text-orange-600' : 'text-green-600'}`}>
                           {activeItem.quantity} units
                         </p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase font-semibold">Condition</p>
-                        <Badge variant="secondary">{activeItem.statusCondition}</Badge>
+                        <p className="text-[10px] text-muted-foreground uppercase font-semibold">Condition</p>
+                        <Badge variant="secondary" className="text-[10px]">{activeItem.statusCondition}</Badge>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-2 text-xs md:text-sm text-muted-foreground">
                       <Building className="h-4 w-4" />
                       <span>{activeItem.location}</span>
                     </div>
@@ -978,44 +929,38 @@ export default function InventoryPage() {
 
                 <Separator />
 
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h4 className="font-semibold flex items-center gap-2">
-                      <Building className="h-4 w-4 text-primary" />
-                      Procurement Info
+                <div className="grid grid-cols-2 gap-4 md:gap-6">
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Building className="h-3 w-3 text-primary" />
+                      Procurement
                     </h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Initial Cost</span>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex flex-col">
+                        <span className="text-muted-foreground">Cost</span>
                         <span className="font-medium">{activeItem.cost ? `₱${activeItem.cost.toLocaleString()}` : 'N/A'}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex flex-col">
                         <span className="text-muted-foreground">Supplier</span>
-                        <span className="font-medium">{activeItem.supplier || 'Not specified'}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Acquisition Date</span>
-                        <span className="font-medium">
-                          {mounted && activeItem.acquisitionDate ? new Date(activeItem.acquisitionDate).toLocaleDateString() : 'N/A'}
-                        </span>
+                        <span className="font-medium truncate">{activeItem.supplier || 'Not specified'}</span>
                       </div>
                     </div>
                   </div>
-                  <div className="space-y-4">
-                    <h4 className="font-semibold flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-primary" />
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Calendar className="h-3 w-3 text-primary" />
                       Maintenance
                     </h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Warranty Until</span>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex flex-col">
+                        <span className="text-muted-foreground">Warranty</span>
                         <span className="font-medium text-orange-600">
-                          {mounted && activeItem.warrantyEndDate ? new Date(activeItem.warrantyEndDate).toLocaleDateString() : 'Expired/None'}
+                          {mounted && activeItem.warrantyEndDate ? new Date(activeItem.warrantyEndDate).toLocaleDateString() : 'N/A'}
                         </span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex flex-col">
                         <span className="text-muted-foreground">Usage (30d)</span>
-                        <span className="font-medium">{activeItem.last30DayUsage} times used</span>
+                        <span className="font-medium">{activeItem.last30DayUsage} times</span>
                       </div>
                     </div>
                   </div>
@@ -1024,56 +969,55 @@ export default function InventoryPage() {
                 <Separator />
 
                 <div className="space-y-4">
-                  <h4 className="font-semibold flex items-center gap-2">
-                    <History className="h-4 w-4 text-primary" />
-                    Transaction History
+                  <h4 className="font-semibold text-sm flex items-center gap-2 text-muted-foreground uppercase tracking-wider">
+                    Recent Activity
                   </h4>
                   
                   {txLoading ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <div className="flex justify-center py-4">
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     </div>
                   ) : itemTransactions && itemTransactions.length > 0 ? (
-                    <div className="space-y-3">
-                      {itemTransactions.slice(0, 5).map((tx) => (
-                        <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-accent/20 border border-accent/30">
-                          <div className="flex items-center gap-3">
-                            <Badge variant="outline" className="h-6 text-[10px]">
+                    <div className="space-y-2">
+                      {itemTransactions.slice(0, 3).map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-accent/20 border border-accent/30">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="h-5 text-[9px] px-1">
                               {tx.transactionType}
                             </Badge>
-                            <div>
-                              <p className="text-sm font-medium leading-none">{tx.userName}</p>
-                              <p className="text-[10px] text-muted-foreground mt-1">
-                                {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-medium truncate">{tx.userName}</p>
+                              <p className="text-[9px] text-muted-foreground">
+                                {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleDateString() : '...'}
                               </p>
                             </div>
                           </div>
-                          <Badge className={tx.quantityAffected > 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}>
+                          <Badge className={`text-[10px] px-1 h-5 ${tx.quantityAffected > 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
                             {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
                           </Badge>
                         </div>
                       ))}
                       
-                      <Button asChild variant="ghost" size="sm" className="w-full mt-2 gap-2 text-primary font-semibold hover:text-primary hover:bg-primary/10">
+                      <Button asChild variant="ghost" size="sm" className="w-full h-8 mt-1 text-[11px] font-semibold text-primary">
                         <Link href={`/transactions?itemId=${activeItem.id}`}>
-                          View Full Audit Trail <ArrowRight className="h-3 w-3" />
+                          View Full Audit Trail <ArrowRight className="h-3 w-3 ml-1" />
                         </Link>
                       </Button>
                     </div>
                   ) : (
-                    <p className="text-sm text-center text-muted-foreground py-8">No transaction logs for this item yet.</p>
+                    <p className="text-[11px] text-center text-muted-foreground py-4">No activity logged.</p>
                   )}
                 </div>
 
-                <div className="pt-6 flex gap-3">
-                  <Button className="flex-1 gap-2" variant="outline" onClick={() => {
+                <div className="pt-4 flex flex-col sm:flex-row gap-2">
+                  <Button className="flex-1 h-10 gap-2" variant="outline" onClick={() => {
                     const item = activeItem;
                     setIsSheetOpen(false);
                     setTimeout(() => handleOpenEdit(item), 400);
                   }}>
                     <Edit2 className="h-4 w-4" /> Edit Profile
                   </Button>
-                  <Button className="flex-1 gap-2 bg-primary" onClick={() => setIsSheetOpen(false)}>
+                  <Button className="flex-1 h-10 bg-primary" onClick={() => setIsSheetOpen(false)}>
                     Done
                   </Button>
                 </div>

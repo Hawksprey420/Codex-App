@@ -47,7 +47,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/dialog";
 import {
   Form,
   FormControl,
@@ -66,7 +66,7 @@ import {
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
-  DropdownMenuItem,
+  DropdownMenuItem, 
   DropdownMenuLabel, 
   DropdownMenuRadioGroup, 
   DropdownMenuRadioItem, 
@@ -193,7 +193,7 @@ function TransactionsContent() {
       toast({
         variant: "destructive",
         title: "Insufficient Stock",
-        description: `Cannot ${values.type.toLowerCase()} this item. Current stock is ${selectedItem.quantity}, but you're trying to remove ${Math.abs(values.quantity)} units.`,
+        description: `Cannot ${values.type.toLowerCase()} this item.`,
       });
       return;
     }
@@ -223,7 +223,7 @@ function TransactionsContent() {
     
     toast({
       title: "Transaction recorded",
-      description: `Successfully logged ${values.type} for ${selectedItem.name}.`,
+      description: `Logged ${values.type} for ${selectedItem.name}.`,
     });
   }
 
@@ -244,7 +244,7 @@ function TransactionsContent() {
       userName: user.displayName || user.email || "Unknown User",
       transactionDate: new Date().toISOString(),
       relatedTransactionId: tx.id,
-      notes: `Quick return for borrow event #${tx.id.slice(-6).toUpperCase()}`,
+      notes: `Quick return for #${tx.id.slice(-6).toUpperCase()}`,
     };
 
     addDocumentNonBlocking(transactionsRef, newTransaction);
@@ -256,7 +256,7 @@ function TransactionsContent() {
 
     toast({
       title: "Item Returned",
-      description: `Successfully recorded return for ${selectedItem.name}.`,
+      description: `Recorded return for ${selectedItem.name}.`,
     });
   };
 
@@ -298,31 +298,31 @@ function TransactionsContent() {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Transaction Logbook</h1>
-          <p className="text-muted-foreground">Complete audit trail of all inventory movements and stock changes.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Logbook</h1>
+          <p className="text-sm text-muted-foreground">Complete audit trail of all movements.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <Download className="h-4 w-4" /> Export Log
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button variant="outline" className="flex-1 sm:flex-none gap-2">
+            <Download className="h-4 w-4" /> <span className="hidden sm:inline">Export</span>
           </Button>
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
-                <PlusCircle className="h-4 w-4" /> New Transaction
+              <Button className="flex-1 sm:flex-none gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
+                <PlusCircle className="h-4 w-4" /> New Log
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] w-[95vw] max-h-[90vh] overflow-y-auto p-4 md:p-6">
               <DialogHeader>
-                <DialogTitle>Record New Transaction</DialogTitle>
+                <DialogTitle>Record Transaction</DialogTitle>
                 <DialogDescription>
-                  Log equipment usage or inventory adjustments. Quantity is relative (e.g., -1 for borrowing).
+                  Log stock changes or equipment usage.
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
                   <FormField
                     control={form.control}
                     name="itemId"
@@ -332,7 +332,7 @@ function TransactionsContent() {
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select an inventory item" />
+                              <SelectValue placeholder="Select item" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -340,11 +340,9 @@ function TransactionsContent() {
                               const selectedType = form.watch('type');
                               const isStockReducing = ['Borrow', 'Issue-Use', 'Dispose'].includes(selectedType);
                               const isDisabled = isStockReducing && item.quantity === 0;
-                              
                               return (
                                 <SelectItem key={item.id} value={item.id} disabled={isDisabled}>
                                   {item.name} ({item.quantity} in stock)
-                                  {isDisabled && " - Out of Stock"}
                                 </SelectItem>
                               );
                             })}
@@ -360,7 +358,7 @@ function TransactionsContent() {
                       name="type"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Transaction Type</FormLabel>
+                          <FormLabel>Type</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                               <SelectTrigger>
@@ -384,7 +382,7 @@ function TransactionsContent() {
                       name="quantity"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Quantity Affected</FormLabel>
+                          <FormLabel>Quantity</FormLabel>
                           <FormControl>
                             <Input type="number" {...field} />
                           </FormControl>
@@ -401,7 +399,7 @@ function TransactionsContent() {
                         <FormLabel>Notes</FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder="Add details (e.g., borrower name, event name, or reason for adjustment)" 
+                            placeholder="Reason or borrower name..." 
                             {...field} 
                           />
                         </FormControl>
@@ -409,11 +407,8 @@ function TransactionsContent() {
                       </FormItem>
                     )}
                   />
-                  <DialogFooter className="pt-4">
-                    <Button 
-                      type="submit" 
-                      className="w-full"
-                    >
+                  <DialogFooter className="pt-2">
+                    <Button type="submit" className="w-full h-11">
                       Log Transaction
                     </Button>
                   </DialogFooter>
@@ -424,43 +419,22 @@ function TransactionsContent() {
         </div>
       </div>
 
-      {filterItemId && (
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-                <History className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <h4 className="font-bold text-sm">Deep Audit Mode</h4>
-                <p className="text-xs text-muted-foreground italic">
-                  Showing full transaction history for: <span className="text-primary font-bold not-italic">{deepAuditItemName || 'Loading item...'}</span>
-                </p>
-              </div>
-            </div>
-            <Button variant="ghost" size="sm" onClick={clearDeepAudit} className="gap-2 text-muted-foreground hover:text-primary">
-              <X className="h-4 w-4" /> Exit Audit
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
       <Card className="border-none shadow-sm overflow-hidden">
-        <CardHeader className="bg-card border-b px-6 py-4">
-          <div className="flex flex-col md:flex-row gap-4 justify-between">
-            <div className="relative max-w-sm w-full">
+        <CardHeader className="bg-card border-b px-4 md:px-6 py-4">
+          <div className="flex flex-col lg:flex-row gap-4 justify-between">
+            <div className="relative w-full lg:max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by item, user, or ID..." 
+                placeholder="Search logs..." 
                 className="pl-9 h-10"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className={cn("h-10 gap-2", typeFilter !== 'all' && "bg-primary/5 border-primary/30")}>
+                  <Button variant="outline" size="sm" className={cn("h-10 gap-2 shrink-0", typeFilter !== 'all' && "bg-primary/5 border-primary/30")}>
                     <Filter className="h-4 w-4" /> 
                     {typeFilter === 'all' ? 'All Types' : typeFilter}
                   </Button>
@@ -475,16 +449,6 @@ function TransactionsContent() {
                     <DropdownMenuRadioItem value="Adjust">Adjust</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="Dispose">Dispose</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    className="text-center justify-center font-medium text-primary"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setTypeFilter('all');
-                    }}
-                  >
-                    Clear Filter
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -501,50 +465,50 @@ function TransactionsContent() {
               <Table>
                 <TableHeader className="bg-accent/30">
                   <TableRow>
-                    <TableHead className="font-semibold">Transaction ID</TableHead>
+                    <TableHead className="hidden sm:table-cell font-semibold w-[80px]">ID</TableHead>
                     <TableHead className="font-semibold">Type</TableHead>
                     <TableHead className="font-semibold">Item</TableHead>
-                    <TableHead className="font-semibold">Quantity</TableHead>
-                    <TableHead className="font-semibold">Performed By</TableHead>
-                    <TableHead className="font-semibold">Date & Time</TableHead>
-                    <TableHead className="w-[140px]"></TableHead>
+                    <TableHead className="font-semibold">Qty</TableHead>
+                    <TableHead className="hidden md:table-cell font-semibold">User</TableHead>
+                    <TableHead className="hidden lg:table-cell font-semibold">Time</TableHead>
+                    <TableHead className="w-[100px] md:w-[140px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredTransactions.map((tx) => (
                     <TableRow key={tx.id} className="hover:bg-accent/10">
-                      <TableCell className="font-mono text-xs text-muted-foreground">
+                      <TableCell className="hidden sm:table-cell font-mono text-[10px] text-muted-foreground">
                         #{tx.id.slice(-6).toUpperCase()}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className={`p-1.5 rounded-full ${
+                        <div className="flex items-center gap-1.5">
+                          <div className={`p-1 rounded-full ${
                             tx.transactionType === 'Borrow' ? 'bg-blue-100 text-blue-600' : 
                             tx.transactionType === 'Adjust' ? 'bg-gray-100 text-gray-600' : 
                             tx.transactionType === 'Dispose' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'
                           }`}>
                             {tx.quantityAffected < 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                           </div>
-                          <span className="text-sm font-medium">{tx.transactionType}</span>
+                          <span className="text-[11px] md:text-xs font-medium">{tx.transactionType}</span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{tx.itemName}</span>
-                          <span className="text-[10px] italic text-muted-foreground truncate max-w-[150px]">{tx.notes}</span>
+                          <span className="font-medium text-xs md:text-sm truncate max-w-[80px] sm:max-w-[120px]">{tx.itemName}</span>
+                          <span className="text-[9px] md:text-[10px] italic text-muted-foreground truncate max-w-[80px] sm:max-w-[120px]">{tx.notes}</span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={tx.quantityAffected > 0 ? 'default' : 'secondary'} className={tx.quantityAffected > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
+                        <Badge variant={tx.quantityAffected > 0 ? 'default' : 'secondary'} className={`text-[10px] px-1 h-5 ${tx.quantityAffected > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}`}>
                           {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <span className="text-sm">{tx.userName}</span>
+                      <TableCell className="hidden md:table-cell">
+                        <span className="text-xs truncate max-w-[100px] block">{tx.userName}</span>
                       </TableCell>
-                      <TableCell>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '...'}
+                      <TableCell className="hidden lg:table-cell">
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          {mounted && tx.transactionDate ? new Date(tx.transactionDate).toLocaleDateString() : '...'}
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
@@ -562,15 +526,15 @@ function TransactionsContent() {
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                              className="hidden sm:flex h-8 gap-1 text-[11px] text-primary hover:text-primary hover:bg-primary/10 px-2"
                               onClick={() => handleQuickReturn(tx)}
                             >
-                              <RotateCcw className="h-3.5 w-3.5" /> Return
+                              <RotateCcw className="h-3 w-3" /> <span className="hidden md:inline">Return</span>
                             </Button>
                           )}
                           {tx.transactionType === 'Borrow' && returnedBorrowIds.has(tx.id) && (
-                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                              Returned
+                            <Badge variant="outline" className="hidden sm:flex bg-green-50 text-green-700 border-green-200 text-[9px] h-5 px-1.5">
+                              Ret.
                             </Badge>
                           )}
                         </div>
@@ -581,13 +545,8 @@ function TransactionsContent() {
               </Table>
               {filteredTransactions.length === 0 && (
                 <div className="p-12 text-center">
-                  <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No transactions found matching your criteria.</p>
-                  <Button variant="link" onClick={() => {
-                    setSearchTerm('');
-                    setTypeFilter('all');
-                    if (filterItemId) clearDeepAudit();
-                  }}>Reset search and filters</Button>
+                  <AlertCircle className="h-10 w-10 text-muted-foreground mx-auto mb-4 opacity-20" />
+                  <p className="text-muted-foreground font-medium text-sm">No logs found.</p>
                 </div>
               )}
             </>
@@ -603,12 +562,12 @@ function TransactionsContent() {
           }, 300);
         }
       }}>
-        <SheetContent className="sm:max-w-[500px] overflow-y-auto">
+        <SheetContent className="w-full sm:max-w-[500px] overflow-y-auto p-4 md:p-6">
           {activeTransaction && (
             <>
               <SheetHeader className="mb-6">
-                <SheetTitle className="text-2xl flex items-center gap-2">
-                  <Info className="h-6 w-6 text-primary" />
+                <SheetTitle className="text-xl flex items-center gap-2">
+                  <Info className="h-5 w-5 text-primary" />
                   Transaction Details
                 </SheetTitle>
                 <SheetDescription>
@@ -616,12 +575,12 @@ function TransactionsContent() {
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="space-y-8">
-                <div className="p-6 rounded-2xl bg-accent/20 border border-accent/30 space-y-4">
+              <div className="space-y-6">
+                <div className="p-4 rounded-xl bg-accent/20 border border-accent/30 space-y-4">
                   <div className="flex justify-between items-start">
                     <div>
                       <Badge className={cn(
-                        "mb-2",
+                        "mb-2 text-[10px] h-5",
                         activeTransaction.transactionType === 'Borrow' && "bg-blue-100 text-blue-700",
                         activeTransaction.transactionType === 'Return' && "bg-green-100 text-green-700",
                         activeTransaction.transactionType === 'Dispose' && "bg-red-100 text-red-700",
@@ -630,12 +589,12 @@ function TransactionsContent() {
                       )}>
                         {activeTransaction.transactionType}
                       </Badge>
-                      <h3 className="text-xl font-bold">{activeTransaction.itemName}</h3>
+                      <h3 className="text-lg font-bold">{activeTransaction.itemName}</h3>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground uppercase font-semibold">Change</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-semibold">Change</p>
                       <p className={cn(
-                        "text-lg font-bold",
+                        "text-base font-bold",
                         activeTransaction.quantityAffected > 0 ? "text-green-600" : "text-orange-600"
                       )}>
                         {activeTransaction.quantityAffected > 0 ? `+${activeTransaction.quantityAffected}` : activeTransaction.quantityAffected} units
@@ -646,66 +605,36 @@ function TransactionsContent() {
                   <Separator />
 
                   <div className="space-y-3">
-                    <div className="flex items-center gap-3 text-sm">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">Date & Time:</span>
+                    <div className="flex items-center gap-2 text-xs">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="font-medium">Date:</span>
                       <span className="text-muted-foreground">{new Date(activeTransaction.transactionDate).toLocaleString()}</span>
                     </div>
-                    <div className="flex items-center gap-3 text-sm">
-                      <User className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">Performed By:</span>
+                    <div className="flex items-center gap-2 text-xs">
+                      <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="font-medium">By:</span>
                       <span className="text-muted-foreground">{activeTransaction.userName}</span>
                     </div>
-                    <div className="flex items-start gap-3 text-sm">
-                      <ClipboardList className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div className="flex-1">
-                        <span className="font-medium block mb-1">Additional Notes:</span>
-                        <p className="text-muted-foreground bg-white/50 p-3 rounded-lg border border-accent italic">
-                          {activeTransaction.notes || "No additional comments provided."}
-                        </p>
+                    <div className="flex flex-col gap-1 text-xs">
+                      <div className="flex items-center gap-2">
+                        <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="font-medium">Notes:</span>
                       </div>
+                      <p className="text-muted-foreground bg-white/50 p-2 rounded-lg border border-accent italic mt-1 leading-relaxed">
+                        {activeTransaction.notes || "No notes."}
+                      </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <h4 className="font-semibold flex items-center gap-2 text-sm text-muted-foreground uppercase tracking-wider">
-                    <Package className="h-4 w-4" />
-                    Associated Item Status
-                  </h4>
-                  {activeItemInfo ? (
-                    <Card className="border-none bg-accent/10">
-                      <CardContent className="p-4 grid grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Current Stock</p>
-                          <p className="text-lg font-bold">{activeItemInfo.quantity} units</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Category</p>
-                          <Badge variant="outline">{activeItemInfo.category}</Badge>
-                        </div>
-                        <div className="col-span-2">
-                          <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Storage Location</p>
-                          <p className="text-sm font-medium">{activeItemInfo.location}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="p-4 rounded-lg bg-muted text-xs text-muted-foreground italic flex items-center gap-2">
-                      <AlertCircle className="h-4 w-4" />
-                      Item details unavailable or item has been deleted.
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-6 flex gap-3">
-                  <Button asChild className="flex-1 gap-2" variant="outline">
+                <div className="pt-4 flex flex-col sm:flex-row gap-2">
+                  <Button asChild className="flex-1 h-10 gap-2" variant="outline">
                     <a href={`/inventory?searchTerm=${activeTransaction.itemName}`}>
                       Go to Asset <ArrowRight className="h-4 w-4" />
                     </a>
                   </Button>
-                  <Button className="flex-1 bg-primary" onClick={() => setIsSheetOpen(false)}>
-                    Close Log
+                  <Button className="flex-1 h-10 bg-primary" onClick={() => setIsSheetOpen(false)}>
+                    Close
                   </Button>
                 </div>
               </div>

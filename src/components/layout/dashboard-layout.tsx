@@ -18,7 +18,8 @@ import {
   AlertTriangle,
   Clock,
   CheckCircle2,
-  Trash2
+  Trash2,
+  Menu
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -77,7 +78,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: viewerDoc } = useDoc(viewerRef);
 
   // Persistent Notifications from Firestore
-  // Simplified query to avoid index requirements in prototype
   const notificationsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -89,7 +89,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const { data: notificationsData } = useCollection(notificationsQuery);
   
-  // Sort in memory to avoid composite index requirements
   const notifications = React.useMemo(() => {
     if (!notificationsData) return [];
     return [...notificationsData].sort((a, b) => 
@@ -179,7 +178,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
         <Sidebar variant="inset" className="border-r">
-          <SidebarHeader className="h-16 flex items-center px-6">
+          <SidebarHeader className="h-16 flex items-center px-4 md:px-6">
             <Link href="/" className="flex items-center gap-2">
               <div className="bg-primary p-1.5 rounded-lg shadow-sm">
                 <Package className="h-6 w-6 text-primary-foreground" />
@@ -217,19 +216,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </SidebarFooter>
         </Sidebar>
 
-        <SidebarInset className="flex flex-col h-full bg-background">
-          <header className="h-16 border-b bg-card flex items-center justify-between px-6 shrink-0">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="md:hidden" />
-              <div className="hidden md:block">
-                <h2 className="text-lg font-semibold capitalize">
-                  {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
-                </h2>
-              </div>
+        <SidebarInset className="flex flex-col h-full bg-background overflow-hidden">
+          <header className="h-16 border-b bg-card flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
+            <div className="flex items-center gap-3">
+              <SidebarTrigger />
+              <h2 className="text-base md:text-lg font-semibold capitalize truncate max-w-[150px] md:max-w-none">
+                {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
+              </h2>
             </div>
             
-            <div className="flex items-center gap-4">
-              <ThemeToggle />
+            <div className="flex items-center gap-2 md:gap-4">
+              <div className="hidden sm:block">
+                <ThemeToggle />
+              </div>
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -242,7 +241,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80 p-0">
+                <DropdownMenuContent align="end" className="w-[calc(100vw-2rem)] sm:w-80 p-0">
                   <DropdownMenuLabel className="p-4 border-b flex justify-between items-center">
                     <span>Notifications</span>
                     {unreadCount > 0 && <Badge variant="secondary">{unreadCount} New</Badge>}
@@ -307,13 +306,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="h-8 w-px bg-border mx-1" />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-9 gap-2 pl-1 pr-2">
+                  <Button variant="ghost" className="h-9 gap-2 pl-1 pr-1 md:pr-2">
                     <Avatar className="h-7 w-7">
                       <AvatarFallback className="bg-primary/10 text-primary text-[10px]">
                         {user.displayName?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'U'}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium hidden sm:inline-block">
+                    <span className="text-sm font-medium hidden md:inline-block">
                       {user.isAnonymous ? 'Guest User' : user.displayName || user.email?.split('@')[0]}
                     </span>
                   </Button>
@@ -339,8 +338,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-6 md:p-8">
-            <div className="mx-auto max-w-7xl space-y-8">
+          <main className="flex-1 overflow-y-auto p-4 md:p-8">
+            <div className="mx-auto max-w-7xl space-y-6 md:space-y-8">
               {children}
             </div>
           </main>
