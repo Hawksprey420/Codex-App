@@ -16,15 +16,13 @@ import {
   Download, 
   PieChart, 
   AlertCircle,
-  Clock,
   Briefcase,
   History,
   Sparkles,
   RefreshCw,
   Table as TableIcon,
   TrendingUp,
-  ArrowRight,
-  Printer
+  ArrowRight
 } from 'lucide-react';
 import { summarizeReport } from '@/ai/flows/ai-report-summaries-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -33,7 +31,6 @@ import { collection } from 'firebase/firestore';
 import { InventoryItem, Transaction } from '@/lib/types';
 import { exportToCSV } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from "@/hooks/use-toast";
 
 const REPORT_TYPES = [
@@ -44,6 +41,7 @@ const REPORT_TYPES = [
 
 export default function ReportsPage() {
   const [summarizing, setSummarizing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -87,6 +85,11 @@ export default function ReportsPage() {
       setAiSummary(result.summary);
     } catch (e) {
       console.error(e);
+      toast({
+        variant: "destructive",
+        title: "AI Analysis Failed",
+        description: "Could not generate summary at this time.",
+      });
     } finally {
       setSummarizing(false);
     }
@@ -104,47 +107,48 @@ export default function ReportsPage() {
   };
 
   const handleDownloadChecklist = async () => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !items || items.length === 0) return;
     
+    setDownloading(true);
     const element = document.getElementById('printable-checklist');
     if (!element) return;
 
     try {
-      // @ts-ignore - html2pdf doesn't always have strict types
+      // @ts-ignore
       const html2pdf = (await import('html2pdf.js')).default;
       
       const opt = {
         margin: [10, 10],
-        filename: `codex_audit_checklist_${new Date().toISOString().split('T')[0]}.pdf`,
+        filename: `Audit_Checklist_${new Date().toISOString().split('T')[0]}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { 
           scale: 2, 
           useCORS: true,
-          logging: false,
-          letterRendering: true
+          logging: false
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
-      // Show the element temporarily for the capture
-      element.classList.remove('hidden');
+      // Ensure visibility for capture
+      element.style.display = 'block';
       
       await html2pdf().set(opt).from(element).save();
       
-      // Re-hide it
-      element.classList.add('hidden');
+      element.style.display = 'none';
       
       toast({
-        title: "Download Started",
-        description: "Your audit checklist PDF is being generated.",
+        title: "Download Successful",
+        description: "Your formal audit checklist has been saved.",
       });
     } catch (error) {
       console.error("PDF generation failed:", error);
       toast({
         variant: "destructive",
         title: "Download Failed",
-        description: "Could not generate the PDF file.",
+        description: "An error occurred while generating the PDF.",
       });
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -213,9 +217,10 @@ export default function ReportsPage() {
                   size="sm" 
                   className="w-full gap-2"
                   onClick={handleDownloadChecklist}
-                  disabled={itemsLoading || !items || items.length === 0}
+                  disabled={itemsLoading || downloading || !items || items.length === 0}
                 >
-                  <Download className="h-3 w-3" /> Download Audit PDF
+                  {downloading ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+                  Download Audit PDF
                 </Button>
               )}
             </CardContent>
@@ -297,82 +302,67 @@ export default function ReportsPage() {
         </CardContent>
       </Card>
 
-      {/* Hidden Printable Checklist Section - Strict University USG Format */}
-      <div id="printable-checklist" className="hidden print:block print:relative print:p-0 print:bg-white">
-        <div className="text-left mb-4">
-          <p className="text-sm font-serif">I. Supplies Count Sheet</p>
+      {/* Formal Supplies Count Sheet Template */}
+      <div 
+        id="printable-checklist" 
+        style={{ display: 'none', background: 'white', color: 'black', padding: '20px', width: '100%', fontFamily: 'serif' }}
+      >
+        <div style={{ textAlign: 'left', marginBottom: '10px' }}>
+          <p style={{ fontSize: '12px' }}>I. Supplies Count Sheet</p>
         </div>
         
-        <div className="text-center mb-6 space-y-1">
-          <h2 className="text-sm font-bold bg-yellow-300 inline-block px-4 font-serif">
+        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+          <h2 style={{ fontSize: '14px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
             University Student Government - Tiniguiban Heights
           </h2>
-          <h1 className="text-sm font-bold uppercase block font-serif">SUPPLIES COUNT SHEET</h1>
-          <h3 className="text-xs font-bold bg-yellow-300 inline-block px-4 font-serif">
+          <h1 style={{ fontSize: '14px', fontWeight: 'bold', textTransform: 'uppercase', margin: '5px 0' }}>
+            SUPPLIES COUNT SHEET
+          </h1>
+          <h3 style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
             2nd Sem A.Y. 2025-2026
           </h3>
         </div>
 
-        <table className="w-full border-collapse border border-black font-serif">
+        <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black' }}>
           <thead>
             <tr>
-              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[10%]">Qty</th>
-              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[40%]">Particulars</th>
-              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[15%]">Date of Acquisition</th>
-              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[15%]">Remarks</th>
-              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[20%]">Amount</th>
+              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '10%' }}>Qty</th>
+              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '40%' }}>Particulars</th>
+              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Date of Acquisition</th>
+              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Remarks</th>
+              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '20%' }}>Amount</th>
             </tr>
           </thead>
           <tbody>
-            {items?.map((item) => (
+            {items && items.length > 0 ? items.map((item) => (
               <tr key={item.id}>
-                <td className="border border-black px-2 py-1 text-center text-xs">{item.quantity}</td>
-                <td className="border border-black px-2 py-1 text-left text-xs">{item.name}</td>
-                <td className="border border-black px-2 py-1 text-center text-xs">
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>{item.quantity}</td>
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>{item.name}</td>
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>
                   {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}
                 </td>
-                <td className="border border-black px-2 py-1 text-left text-xs">
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
                   {item.statusCondition === 'New' || item.statusCondition === 'Good' ? 'E' : `E - ${item.statusCondition}`}
                 </td>
-                <td className="border border-black px-2 py-1 text-left text-xs">
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
                   ₱{(item.quantity * (item.cost || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
               </tr>
-            ))}
+            )) : (
+              <tr>
+                <td colSpan={5} style={{ border: '1px solid black', padding: '20px', textAlign: 'center', fontSize: '11px', fontStyle: 'italic' }}>
+                  No inventory data available for audit.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
 
-        <style jsx global>{`
-          @media print {
-            body { 
-              background: white !important; 
-              color: black !important;
-              font-family: serif !important;
-            }
-            #printable-checklist {
-              display: block !important;
-              position: static !important;
-              width: 100% !important;
-              padding: 0 !important;
-            }
-            .no-print, header, nav, footer, sidebar, .sidebar-inset, .dashboard-layout-main-header {
-              display: none !important;
-            }
-            table {
-              border-collapse: collapse !important;
-              width: 100% !important;
-            }
-            th, td {
-              border: 1px solid black !important;
-              padding: 4px !important;
-            }
-            .bg-yellow-300 {
-              background-color: #fde047 !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-          }
-        `}</style>
+        <div style={{ marginTop: '40px', fontSize: '11px' }}>
+          <p>Certified Correct by:</p>
+          <div style={{ marginTop: '30px', width: '200px', borderBottom: '1px solid black' }}></div>
+          <p style={{ marginTop: '5px' }}>Signature Over Printed Name</p>
+        </div>
       </div>
     </DashboardLayout>
   );
