@@ -254,64 +254,82 @@ export default function ReportsPage() {
         </CardContent>
       </Card>
 
-      {/* Hidden Printable Checklist Section */}
-      <div id="printable-checklist" className="hidden">
-        <div className="text-center mb-8 border-b pb-4">
-          <h1 className="text-2xl font-bold uppercase tracking-widest">Codex Inventory Audit Checklist</h1>
-          <p className="text-sm text-gray-600 mt-1">Generated on: {new Date().toLocaleString()}</p>
+      {/* Hidden Printable Checklist Section - Strict University USG Format */}
+      <div id="printable-checklist" className="hidden print:block print:relative print:p-0 print:bg-white">
+        <div className="text-left mb-4">
+          <p className="text-sm font-serif">I. Supplies Count Sheet</p>
         </div>
         
-        <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
-          <div>
-            <p><strong>Auditor Name:</strong> _________________________</p>
-          </div>
-          <div className="text-right">
-            <p><strong>Department/Area:</strong> _____________________</p>
-          </div>
+        <div className="text-center mb-6 space-y-1">
+          <h2 className="text-sm font-bold bg-yellow-300 inline-block px-4 font-serif">
+            University Student Government - Tiniguiban Heights
+          </h2>
+          <h1 className="text-sm font-bold uppercase block font-serif">SUPPLIES COUNT SHEET</h1>
+          <h3 className="text-xs font-bold bg-yellow-300 inline-block px-4 font-serif">
+            2nd Sem A.Y. 2025-2026
+          </h3>
         </div>
 
-        <table className="w-full border-collapse border border-gray-300">
+        <table className="w-full border-collapse border border-black font-serif">
           <thead>
-            <tr className="bg-gray-100">
-              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Asset ID</th>
-              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Item Name</th>
-              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Location</th>
-              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase">Acquisition</th>
-              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase">System Qty</th>
-              <th className="border border-gray-300 px-3 py-2 text-center text-xs uppercase w-20">Actual Qty</th>
-              <th className="border border-gray-300 px-3 py-2 text-left text-xs uppercase">Condition Notes</th>
+            <tr>
+              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[10%]">Qty</th>
+              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[40%]">Particulars</th>
+              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[15%]">Date of Acquisition</th>
+              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[15%]">Remarks</th>
+              <th className="border border-black px-2 py-1 text-center text-xs font-bold w-[20%]">Amount</th>
             </tr>
           </thead>
           <tbody>
             {items?.map((item) => (
               <tr key={item.id}>
-                <td className="border border-gray-300 px-3 py-2 text-[10px] font-mono">{item.id.slice(-6).toUpperCase()}</td>
-                <td className="border border-gray-300 px-3 py-2 text-xs font-bold">{item.name}</td>
-                <td className="border border-gray-300 px-3 py-2 text-xs">{item.location}</td>
-                <td className="border border-gray-300 px-3 py-2 text-center text-[10px]">{item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString() : 'N/A'}</td>
-                <td className="border border-gray-300 px-3 py-2 text-center text-xs">{item.quantity}</td>
-                <td className="border border-gray-300 px-3 py-2 text-center border-b-2">_____</td>
-                <td className="border border-gray-300 px-3 py-2 text-[10px] text-gray-400 italic">Current: {item.statusCondition}</td>
+                <td className="border border-black px-2 py-1 text-center text-xs">{item.quantity}</td>
+                <td className="border border-black px-2 py-1 text-left text-xs">{item.name}</td>
+                <td className="border border-black px-2 py-1 text-center text-xs">
+                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '4-digit' }) : ''}
+                </td>
+                <td className="border border-black px-2 py-1 text-left text-xs">
+                  {item.statusCondition === 'New' || item.statusCondition === 'Good' ? 'E' : `E - ${item.statusCondition}`}
+                </td>
+                <td className="border border-black px-2 py-1 text-left text-xs">
+                  ₱{(item.quantity * (item.cost || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="mt-12 pt-8 border-t">
-          <p className="text-xs text-gray-500 italic">
-            <strong>Note:</strong> Discrepancies should be reported to the System Administrator and logged in the Transactions page immediately following the audit.
-          </p>
-          <div className="mt-8 flex justify-between items-end">
-            <div className="text-center w-64">
-              <div className="border-b border-black h-8 mb-1"></div>
-              <p className="text-[10px] uppercase">Auditor Signature</p>
-            </div>
-            <div className="text-center w-64">
-              <div className="border-b border-black h-8 mb-1"></div>
-              <p className="text-[10px] uppercase">Reviewer Signature (Admin)</p>
-            </div>
-          </div>
-        </div>
+        <style jsx global>{`
+          @media print {
+            body { 
+              background: white !important; 
+              color: black !important;
+              font-family: serif !important;
+            }
+            #printable-checklist {
+              display: block !important;
+              position: static !important;
+              width: 100% !important;
+              padding: 0 !important;
+            }
+            .no-print, header, nav, footer, sidebar, .sidebar-inset, .dashboard-layout-main-header {
+              display: none !important;
+            }
+            table {
+              border-collapse: collapse !important;
+              width: 100% !important;
+            }
+            th, td {
+              border: 1px solid black !important;
+              padding: 4px !important;
+            }
+            .bg-yellow-300 {
+              background-color: #fde047 !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+          }
+        `}</style>
       </div>
     </DashboardLayout>
   );
