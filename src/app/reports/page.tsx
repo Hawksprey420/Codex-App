@@ -286,7 +286,7 @@ export default function ReportsPage() {
                 <td className="border border-black px-2 py-1 text-center text-xs">{item.quantity}</td>
                 <td className="border border-black px-2 py-1 text-left text-xs">{item.name}</td>
                 <td className="border border-black px-2 py-1 text-center text-xs">
-                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '4-digit' }) : ''}
+                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}
                 </td>
                 <td className="border border-black px-2 py-1 text-left text-xs">
                   {item.statusCondition === 'New' || item.statusCondition === 'Good' ? 'E' : `E - ${item.statusCondition}`}
