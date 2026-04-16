@@ -444,9 +444,9 @@ export default function InventoryPage() {
                   <DropdownMenuLabel>Stock Status</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={stockStatusFilter} onValueChange={setStockStatusFilter}>
                     <DropdownMenuRadioItem value="all">All Items</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="low" className="text-orange-600">Low Stock (< 10)</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="low" className="text-orange-600">Low Stock (&lt; 10)</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="out" className="text-red-600">Out of Stock (0)</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="healthy" className="text-green-600">Healthy Stock (>= 10)</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="healthy" className="text-green-600">Healthy Stock (&gt;= 10)</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                   
                   <DropdownMenuSeparator />
