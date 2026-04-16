@@ -32,14 +32,16 @@ import {
   Loader2,
   Calendar,
   Building,
-  DollarSign,
-  History,
   Info,
   Check,
   Upload,
   ImageIcon,
   X,
-  ArrowRight
+  ArrowRight,
+  ArrowUpDown,
+  SortAsc,
+  SortDesc,
+  AlertTriangle
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -115,9 +117,17 @@ export default function InventoryPage() {
   const { user } = useUser();
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
+  
+  // Search and Filter State
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [conditionFilter, setConditionFilter] = useState('all');
+  const [stockStatusFilter, setStockStatusFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
+  
+  // Sorting State
+  const [sortBy, setSortBy] = useState<'name' | 'quantity' | 'acquisitionDate' | 'category'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -149,6 +159,12 @@ export default function InventoryPage() {
     if (!items) return [];
     const cats = new Set(items.map(item => item.category));
     return Array.from(cats).sort();
+  }, [items]);
+
+  const locations = useMemo(() => {
+    if (!items) return [];
+    const locs = new Set(items.map(item => item.location));
+    return Array.from(locs).sort();
   }, [items]);
 
   const form = useForm<ItemFormValues>({
@@ -197,17 +213,41 @@ export default function InventoryPage() {
     }
   }, [activeItem, dialogMode, isDialogOpen, form]);
 
-  const filteredItems = items?.filter(item => {
-    const matchesSearch = 
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.location.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredItems = useMemo(() => {
+    if (!items) return [];
     
-    const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
-    const matchesCondition = conditionFilter === 'all' || item.statusCondition === conditionFilter;
+    return items
+      .filter(item => {
+        const matchesSearch = 
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.location.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
+        const matchesCondition = conditionFilter === 'all' || item.statusCondition === conditionFilter;
+        const matchesLocation = locationFilter === 'all' || item.location === locationFilter;
+        
+        const matchesStock = stockStatusFilter === 'all' || 
+          (stockStatusFilter === 'low' && item.quantity > 0 && item.quantity < 10) ||
+          (stockStatusFilter === 'out' && item.quantity === 0) ||
+          (stockStatusFilter === 'healthy' && item.quantity >= 10);
 
-    return matchesSearch && matchesCategory && matchesCondition;
-  }) || [];
+        return matchesSearch && matchesCategory && matchesCondition && matchesStock && matchesLocation;
+      })
+      .sort((a, b) => {
+        let comparison = 0;
+        if (sortBy === 'name') {
+          comparison = a.name.localeCompare(b.name);
+        } else if (sortBy === 'quantity') {
+          comparison = a.quantity - b.quantity;
+        } else if (sortBy === 'acquisitionDate') {
+          comparison = new Date(a.acquisitionDate).getTime() - new Date(b.acquisitionDate).getTime();
+        } else if (sortBy === 'category') {
+          comparison = a.category.localeCompare(b.category);
+        }
+        return sortOrder === 'asc' ? comparison : -comparison;
+      });
+  }, [items, searchTerm, categoryFilter, conditionFilter, stockStatusFilter, locationFilter, sortBy, sortOrder]);
 
   const checkLowStockAndNotify = async (itemName: string, quantity: number) => {
     if (quantity < 10 && user) {
@@ -313,7 +353,11 @@ export default function InventoryPage() {
     }
   };
 
-  const activeFiltersCount = (categoryFilter !== 'all' ? 1 : 0) + (conditionFilter !== 'all' ? 1 : 0);
+  const activeFiltersCount = 
+    (categoryFilter !== 'all' ? 1 : 0) + 
+    (conditionFilter !== 'all' ? 1 : 0) + 
+    (stockStatusFilter !== 'all' ? 1 : 0) +
+    (locationFilter !== 'all' ? 1 : 0);
 
   // Focus cleanup effect to prevent freezing
   useEffect(() => {
@@ -362,6 +406,30 @@ export default function InventoryPage() {
             <div className="flex items-center gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 gap-2 border-muted-foreground/20">
+                    {sortOrder === 'asc' ? <SortAsc className="h-4 w-4" /> : <SortDesc className="h-4 w-4" />}
+                    Sort: {sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+                    <DropdownMenuRadioItem value="name">Name</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="quantity">Quantity</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="acquisitionDate">Acquisition Date</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="category">Category</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Order</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
+                    <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className={cn("h-10 gap-2 border-muted-foreground/20", activeFiltersCount > 0 && "bg-primary/5 border-primary/30")}>
                     <Filter className="h-4 w-4" /> 
                     Filters
@@ -372,16 +440,38 @@ export default function InventoryPage() {
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                <DropdownMenuContent align="end" className="w-64 max-h-[80vh] overflow-y-auto">
+                  <DropdownMenuLabel>Stock Status</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={stockStatusFilter} onValueChange={setStockStatusFilter}>
+                    <DropdownMenuRadioItem value="all">All Items</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="low" className="text-orange-600">Low Stock (< 10)</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="out" className="text-red-600">Out of Stock (0)</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="healthy" className="text-green-600">Healthy Stock (>= 10)</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                  
+                  <DropdownMenuSeparator />
+                  
+                  <DropdownMenuLabel>Category</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={categoryFilter} onValueChange={setCategoryFilter}>
                     <DropdownMenuRadioItem value="all">All Categories</DropdownMenuRadioItem>
                     {categories.map(cat => (
                       <DropdownMenuRadioItem key={cat} value={cat}>{cat}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
+                  
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Filter by Condition</DropdownMenuLabel>
+
+                  <DropdownMenuLabel>Location</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={locationFilter} onValueChange={setLocationFilter}>
+                    <DropdownMenuRadioItem value="all">All Locations</DropdownMenuRadioItem>
+                    {locations.map(loc => (
+                      <DropdownMenuRadioItem key={loc} value={loc}>{loc}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+
+                  <DropdownMenuSeparator />
+                  
+                  <DropdownMenuLabel>Condition</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={conditionFilter} onValueChange={setConditionFilter}>
                     <DropdownMenuRadioItem value="all">All Conditions</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
@@ -390,15 +480,19 @@ export default function InventoryPage() {
                     <DropdownMenuRadioItem value="Poor">Poor</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="Damaged">Damaged</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
+                  
                   <DropdownMenuSeparator />
+                  
                   <DropdownMenuItem 
                     className="text-center justify-center font-medium text-primary"
                     onClick={() => {
                       setCategoryFilter('all');
                       setConditionFilter('all');
+                      setStockStatusFilter('all');
+                      setLocationFilter('all');
                     }}
                   >
-                    Reset Filters
+                    Reset All Filters
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -457,9 +551,16 @@ export default function InventoryPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
-                        <span className={`font-bold ${item.quantity < 10 ? 'text-orange-600' : ''}`}>
-                          {item.quantity}
-                        </span>
+                        <div className="flex flex-col items-center justify-center gap-1">
+                          <span className={cn(
+                            "font-bold",
+                            item.quantity === 0 ? "text-red-600" : item.quantity < 10 ? "text-orange-600" : ""
+                          )}>
+                            {item.quantity}
+                          </span>
+                          {item.quantity === 0 && <Badge variant="destructive" className="h-4 text-[8px] uppercase px-1">Out</Badge>}
+                          {item.quantity > 0 && item.quantity < 10 && <Badge variant="secondary" className="h-4 text-[8px] uppercase px-1 bg-orange-100 text-orange-700">Low</Badge>}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <span className="text-sm">{item.location}</span>
@@ -520,11 +621,13 @@ export default function InventoryPage() {
               {filteredItems.length === 0 && (
                 <div className="p-12 text-center">
                   <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No items found matching your filters.</p>
+                  <p className="text-muted-foreground font-medium">No items found matching your criteria.</p>
                   <Button variant="link" onClick={() => {
                     setSearchTerm('');
                     setCategoryFilter('all');
                     setConditionFilter('all');
+                    setStockStatusFilter('all');
+                    setLocationFilter('all');
                   }}>Clear all filters</Button>
                 </div>
               )}
