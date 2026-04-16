@@ -34,6 +34,7 @@ import { InventoryItem, Transaction } from '@/lib/types';
 import { exportToCSV } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from "@/hooks/use-toast";
 
 const REPORT_TYPES = [
   { id: 'inventory', title: 'Inventory Summary', desc: 'Complete list of assets with valuations.', icon: Briefcase },
@@ -44,6 +45,7 @@ const REPORT_TYPES = [
 export default function ReportsPage() {
   const [summarizing, setSummarizing] = useState(false);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const { user } = useUser();
   const firestore = useFirestore();
@@ -101,8 +103,49 @@ export default function ReportsPage() {
     }
   };
 
-  const handlePrintChecklist = () => {
-    window.print();
+  const handleDownloadChecklist = async () => {
+    if (typeof window === 'undefined') return;
+    
+    const element = document.getElementById('printable-checklist');
+    if (!element) return;
+
+    try {
+      // @ts-ignore - html2pdf doesn't always have strict types
+      const html2pdf = (await import('html2pdf.js')).default;
+      
+      const opt = {
+        margin: [10, 10],
+        filename: `codex_audit_checklist_${new Date().toISOString().split('T')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { 
+          scale: 2, 
+          useCORS: true,
+          logging: false,
+          letterRendering: true
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      // Show the element temporarily for the capture
+      element.classList.remove('hidden');
+      
+      await html2pdf().set(opt).from(element).save();
+      
+      // Re-hide it
+      element.classList.add('hidden');
+      
+      toast({
+        title: "Download Started",
+        description: "Your audit checklist PDF is being generated.",
+      });
+    } catch (error) {
+      console.error("PDF generation failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: "Could not generate the PDF file.",
+      });
+    }
   };
 
   return (
@@ -169,10 +212,10 @@ export default function ReportsPage() {
                   variant="secondary" 
                   size="sm" 
                   className="w-full gap-2"
-                  onClick={handlePrintChecklist}
+                  onClick={handleDownloadChecklist}
                   disabled={itemsLoading || !items || items.length === 0}
                 >
-                  <Printer className="h-3 w-3" /> PDF Audit Checklist
+                  <Download className="h-3 w-3" /> Download Audit PDF
                 </Button>
               )}
             </CardContent>
