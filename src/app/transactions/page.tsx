@@ -55,7 +55,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/form";
+} from "@/components/ui/form";
 import {
   Select,
   SelectContent,
@@ -263,12 +263,6 @@ function TransactionsContent() {
   const handleOpenDetails = (tx: Transaction) => {
     setActiveTransaction(tx);
     setIsSheetOpen(true);
-  };
-
-  const clearDeepAudit = () => {
-    const params = new URLSearchParams(searchParams);
-    params.delete('itemId');
-    router.replace(`/transactions?${params.toString()}`);
   };
 
   useEffect(() => {
