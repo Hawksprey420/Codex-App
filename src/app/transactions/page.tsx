@@ -47,7 +47,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/dialog";
+} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -55,7 +55,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@/components/form";
 import {
   Select,
   SelectContent,
@@ -285,7 +285,6 @@ function TransactionsContent() {
     return () => subscription.unsubscribe();
   }, [form]);
 
-  // Robust interactivity cleanup
   useEffect(() => {
     if (!isDialogOpen && !isSheetOpen) {
       const timer = setTimeout(() => {
@@ -468,7 +467,7 @@ function TransactionsContent() {
                     <TableHead className="hidden sm:table-cell font-semibold w-[80px]">ID</TableHead>
                     <TableHead className="font-semibold">Type</TableHead>
                     <TableHead className="font-semibold">Item</TableHead>
-                    <TableHead className="font-semibold">Qty</TableHead>
+                    <TableHead className="font-semibold text-center">Qty</TableHead>
                     <TableHead className="hidden md:table-cell font-semibold">User</TableHead>
                     <TableHead className="hidden lg:table-cell font-semibold">Time</TableHead>
                     <TableHead className="w-[100px] md:w-[140px]"></TableHead>
@@ -498,7 +497,7 @@ function TransactionsContent() {
                           <span className="text-[9px] md:text-[10px] italic text-muted-foreground truncate max-w-[80px] sm:max-w-[120px]">{tx.notes}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-center">
                         <Badge variant={tx.quantityAffected > 0 ? 'default' : 'secondary'} className={`text-[10px] px-1 h-5 ${tx.quantityAffected > 0 ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}`}>
                           {tx.quantityAffected > 0 ? `+${tx.quantityAffected}` : tx.quantityAffected}
                         </Badge>
