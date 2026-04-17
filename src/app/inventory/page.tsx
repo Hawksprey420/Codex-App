@@ -40,7 +40,8 @@ import {
   ArrowUpDown,
   SortAsc,
   SortDesc,
-  AlertTriangle
+  AlertTriangle,
+  Store
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -845,6 +846,35 @@ export default function InventoryPage() {
                         <FormLabel>Warranty</FormLabel>
                         <FormControl>
                           <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="supplier"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Supplier</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Tech Solutions" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="cost"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Unit Cost (₱)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
