@@ -32,17 +32,14 @@ import {
   Calendar,
   Building,
   Info,
-  Check,
   Upload,
   ImageIcon,
-  X,
   ArrowRight,
-  ArrowUpDown,
   SortAsc,
   SortDesc,
-  AlertTriangle,
-  Store,
-  Tag
+  Tag,
+  DollarSign,
+  ShieldCheck
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -250,21 +247,6 @@ export default function InventoryPage() {
       });
   }, [items, searchTerm, categoryFilter, conditionFilter, stockStatusFilter, locationFilter, sortBy, sortOrder]);
 
-  const checkLowStockAndNotify = async (itemName: string, quantity: number) => {
-    if (quantity < 10 && user) {
-      const notifRef = collection(firestore, 'notifications');
-      
-      addDocumentNonBlocking(notifRef, {
-        title: 'Low Stock Alert',
-        message: `${itemName} is running low (${quantity} units remaining).`,
-        type: 'low_stock',
-        isRead: false,
-        createdAt: new Date().toISOString(),
-        userId: user.uid
-      });
-    }
-  };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -301,7 +283,6 @@ export default function InventoryPage() {
     if (dialogMode === 'edit' && activeItem) {
       const docRef = doc(firestore, 'items', activeItem.id);
       updateDocumentNonBlocking(docRef, values);
-      checkLowStockAndNotify(values.name, values.quantity);
       toast({
         title: "Update initiated",
         description: `${values.name} changes are being saved.`,
@@ -312,7 +293,6 @@ export default function InventoryPage() {
         last30DayUsage: 0,
       };
       addDocumentNonBlocking(itemsRef, newItem);
-      checkLowStockAndNotify(values.name, values.quantity);
       toast({
         title: "Item added",
         description: `${values.name} has been added to the inventory.`,
@@ -514,6 +494,7 @@ export default function InventoryPage() {
                     <TableHead className="w-[60px] md:w-[80px]"></TableHead>
                     <TableHead className="font-semibold">Item Details</TableHead>
                     <TableHead className="hidden md:table-cell font-semibold">Category</TableHead>
+                    <TableHead className="hidden md:table-cell font-semibold">Acquired</TableHead>
                     <TableHead className="font-semibold text-center">Stock</TableHead>
                     <TableHead className="hidden lg:table-cell font-semibold">Location</TableHead>
                     <TableHead className="hidden sm:table-cell font-semibold">Condition</TableHead>
@@ -543,14 +524,7 @@ export default function InventoryPage() {
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium text-sm md:text-base">{item.name}</span>
-                          <div className="flex flex-wrap items-center gap-x-2 text-[10px] md:text-xs text-muted-foreground">
-                            <span>ID: {item.id.slice(-6).toUpperCase()}</span>
-                            {item.acquisitionDate && (
-                              <span className="hidden md:inline flex items-center gap-1">
-                                • <Calendar className="h-3 w-3" /> {new Date(item.acquisitionDate).toLocaleDateString()}
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-[10px] md:text-xs text-muted-foreground">ID: {item.id.slice(-6).toUpperCase()}</span>
                           <span className="md:hidden mt-1">
                             <Badge variant="outline" className="text-[10px] h-4 py-0 font-normal border-muted-foreground/30">
                               {item.category}
@@ -563,6 +537,11 @@ export default function InventoryPage() {
                           {item.category}
                         </Badge>
                       </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <span className="text-xs">
+                          {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-center">
                         <div className="flex flex-col items-center justify-center gap-1">
                           <span className={cn(
@@ -571,8 +550,6 @@ export default function InventoryPage() {
                           )}>
                             {item.quantity}
                           </span>
-                          {item.quantity === 0 && <Badge variant="destructive" className="h-3 md:h-4 text-[7px] md:text-[8px] uppercase px-1">Out</Badge>}
-                          {item.quantity > 0 && item.quantity < 10 && <Badge variant="secondary" className="h-3 md:h-4 text-[7px] md:text-[8px] uppercase px-1 bg-orange-100 text-orange-700">Low</Badge>}
                         </div>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
@@ -634,14 +611,7 @@ export default function InventoryPage() {
               {filteredItems.length === 0 && (
                 <div className="p-12 text-center">
                   <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No items found matching your criteria.</p>
-                  <Button variant="link" onClick={() => {
-                    setSearchTerm('');
-                    setCategoryFilter('all');
-                    setConditionFilter('all');
-                    setStockStatusFilter('all');
-                    setLocationFilter('all');
-                  }}>Clear all filters</Button>
+                  <p className="text-muted-foreground font-medium">No items found.</p>
                 </div>
               )}
             </>
@@ -719,7 +689,7 @@ export default function InventoryPage() {
                       <Separator />
                       
                       <div>
-                        <p className="text-[10px] font-semibold text-muted-foreground uppercase mb-2">Or choose a preset:</p>
+                        <p className="text-[10px] font-semibold text-muted-foreground uppercase mb-2">Choose a preset:</p>
                         <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                           {PlaceHolderImages.map((img) => (
                             <div
@@ -743,7 +713,6 @@ export default function InventoryPage() {
                         </div>
                       </div>
                     </div>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -970,7 +939,7 @@ export default function InventoryPage() {
                 <div className="grid grid-cols-2 gap-4 md:gap-6">
                   <div className="space-y-3">
                     <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <Building className="h-3 w-3 text-primary" />
+                      <Tag className="h-3 w-3 text-primary" />
                       Procurement
                     </h4>
                     <div className="space-y-2 text-xs">
@@ -992,7 +961,7 @@ export default function InventoryPage() {
                   </div>
                   <div className="space-y-3">
                     <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <Calendar className="h-3 w-3 text-primary" />
+                      <ShieldCheck className="h-3 w-3 text-primary" />
                       Maintenance
                     </h4>
                     <div className="space-y-2 text-xs">
