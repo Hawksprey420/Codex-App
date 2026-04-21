@@ -41,7 +41,8 @@ import {
   SortAsc,
   SortDesc,
   AlertTriangle,
-  Store
+  Store,
+  Tag
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -511,7 +512,7 @@ export default function InventoryPage() {
                 <TableHeader className="bg-accent/30">
                   <TableRow>
                     <TableHead className="w-[60px] md:w-[80px]"></TableHead>
-                    <TableHead className="font-semibold">Item Name</TableHead>
+                    <TableHead className="font-semibold">Item Details</TableHead>
                     <TableHead className="hidden md:table-cell font-semibold">Category</TableHead>
                     <TableHead className="font-semibold text-center">Stock</TableHead>
                     <TableHead className="hidden lg:table-cell font-semibold">Location</TableHead>
@@ -542,7 +543,14 @@ export default function InventoryPage() {
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium text-sm md:text-base">{item.name}</span>
-                          <span className="text-[10px] md:text-xs text-muted-foreground">ID: {item.id.slice(-6).toUpperCase()}</span>
+                          <div className="flex flex-wrap items-center gap-x-2 text-[10px] md:text-xs text-muted-foreground">
+                            <span>ID: {item.id.slice(-6).toUpperCase()}</span>
+                            {item.acquisitionDate && (
+                              <span className="hidden md:inline flex items-center gap-1">
+                                • <Calendar className="h-3 w-3" /> {new Date(item.acquisitionDate).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
                           <span className="md:hidden mt-1">
                             <Badge variant="outline" className="text-[10px] h-4 py-0 font-normal border-muted-foreground/30">
                               {item.category}
@@ -830,7 +838,7 @@ export default function InventoryPage() {
                     name="acquisitionDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Acquired</FormLabel>
+                        <FormLabel>Acquired Date</FormLabel>
                         <FormControl>
                           <Input type="date" {...field} />
                         </FormControl>
@@ -843,7 +851,7 @@ export default function InventoryPage() {
                     name="warrantyEndDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Warranty</FormLabel>
+                        <FormLabel>Warranty End Date</FormLabel>
                         <FormControl>
                           <Input type="date" {...field} />
                         </FormControl>
@@ -966,6 +974,12 @@ export default function InventoryPage() {
                       Procurement
                     </h4>
                     <div className="space-y-2 text-xs">
+                      <div className="flex flex-col">
+                        <span className="text-muted-foreground">Acquired</span>
+                        <span className="font-medium">
+                          {mounted && activeItem.acquisitionDate ? new Date(activeItem.acquisitionDate).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </div>
                       <div className="flex flex-col">
                         <span className="text-muted-foreground">Cost</span>
                         <span className="font-medium">{activeItem.cost ? `₱${activeItem.cost.toLocaleString()}` : 'N/A'}</span>
