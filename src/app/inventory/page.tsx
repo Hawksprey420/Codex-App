@@ -29,7 +29,6 @@ import {
   Edit2,
   Package,
   Loader2,
-  Calendar,
   Building,
   Info,
   Upload,
@@ -38,7 +37,6 @@ import {
   SortAsc,
   SortDesc,
   Tag,
-  DollarSign,
   ShieldCheck
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -101,7 +99,7 @@ const itemSchema = z.object({
   quantity: z.coerce.number().min(0, { message: "Quantity cannot be negative." }),
   location: z.string().min(2, { message: "Location is required." }),
   statusCondition: z.enum(["New", "Good", "Fair", "Poor", "Damaged"]),
-  acquisitionDate: z.string().min(1, { message: "Acquisition date is required." }),
+  acquisitionDate: z.string().optional(),
   supplier: z.string().optional(),
   cost: z.coerce.number().optional(),
   warrantyEndDate: z.string().optional(),
@@ -173,7 +171,7 @@ export default function InventoryPage() {
       quantity: 1,
       location: "",
       statusCondition: "New",
-      acquisitionDate: new Date().toISOString().split('T')[0],
+      acquisitionDate: "",
       supplier: "",
       cost: 0,
       warrantyEndDate: "",
@@ -189,7 +187,7 @@ export default function InventoryPage() {
         quantity: activeItem.quantity,
         location: activeItem.location,
         statusCondition: activeItem.statusCondition,
-        acquisitionDate: activeItem.acquisitionDate ? new Date(activeItem.acquisitionDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        acquisitionDate: activeItem.acquisitionDate || "",
         supplier: activeItem.supplier || "",
         cost: activeItem.cost || 0,
         warrantyEndDate: activeItem.warrantyEndDate || "",
@@ -202,7 +200,7 @@ export default function InventoryPage() {
         quantity: 1,
         location: "",
         statusCondition: "New",
-        acquisitionDate: new Date().toISOString().split('T')[0],
+        acquisitionDate: "",
         supplier: "",
         cost: 0,
         warrantyEndDate: "",
@@ -239,7 +237,9 @@ export default function InventoryPage() {
         } else if (sortBy === 'quantity') {
           comparison = a.quantity - b.quantity;
         } else if (sortBy === 'acquisitionDate') {
-          comparison = new Date(a.acquisitionDate).getTime() - new Date(b.acquisitionDate).getTime();
+          const dateA = a.acquisitionDate ? new Date(a.acquisitionDate).getTime() : 0;
+          const dateB = b.acquisitionDate ? new Date(b.acquisitionDate).getTime() : 0;
+          comparison = dateA - dateB;
         } else if (sortBy === 'category') {
           comparison = a.category.localeCompare(b.category);
         }
@@ -340,7 +340,6 @@ export default function InventoryPage() {
     (stockStatusFilter !== 'all' ? 1 : 0) +
     (locationFilter !== 'all' ? 1 : 0);
 
-  // Focus cleanup effect to prevent freezing
   useEffect(() => {
     if (!isDialogOpen && !isSheetOpen) {
       const timer = setTimeout(() => {
@@ -634,7 +633,7 @@ export default function InventoryPage() {
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Item' : 'Add New Inventory Item'}</DialogTitle>
             <DialogDescription>
-              {dialogMode === 'edit' ? 'Update the details for this asset.' : 'Enter the details of the new asset below.'}
+              {dialogMode === 'edit' ? 'Update the details for this asset.' : 'Enter the details of the new asset below. Leave Date empty if not available.'}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -809,7 +808,7 @@ export default function InventoryPage() {
                       <FormItem>
                         <FormLabel>Acquired Date</FormLabel>
                         <FormControl>
-                          <Input type="date" {...field} />
+                          <Input type="date" {...field} value={field.value || ''} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -822,7 +821,7 @@ export default function InventoryPage() {
                       <FormItem>
                         <FormLabel>Warranty End Date</FormLabel>
                         <FormControl>
-                          <Input type="date" {...field} />
+                          <Input type="date" {...field} value={field.value || ''} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
