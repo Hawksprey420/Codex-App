@@ -63,6 +63,11 @@ export default function ReportsPage() {
     };
   }, [items]);
 
+  const sortedItemsForPdf = useMemo(() => {
+    if (!items) return [];
+    return [...items].sort((a, b) => a.name.localeCompare(b.name));
+  }, [items]);
+
   const handleSummarize = async () => {
     if (!items || !transactions) return;
     setSummarizing(true);
@@ -334,16 +339,14 @@ export default function ReportsPage() {
             </tr>
           </thead>
           <tbody>
-            {items && items.length > 0 ? items.map((item) => (
+            {sortedItemsForPdf.length > 0 ? sortedItemsForPdf.map((item) => (
               <tr key={item.id}>
                 <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>{item.quantity}</td>
                 <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>{item.name}</td>
                 <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>
-                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}
+                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 'N/A'}
                 </td>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
-                  {item.statusCondition === 'New' || item.statusCondition === 'Good' ? 'E' : `E - ${item.statusCondition}`}
-                </td>
+                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}></td>
                 <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
                   ₱{(item.quantity * (item.cost || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
