@@ -63,9 +63,19 @@ export default function ReportsPage() {
     };
   }, [items]);
 
-  const sortedItemsForPdf = useMemo(() => {
-    if (!items) return [];
-    return [...items].sort((a, b) => a.name.localeCompare(b.name));
+  const groupedItemsForPdf = useMemo(() => {
+    if (!items) return {};
+    const grouped: Record<string, InventoryItem[]> = {};
+    const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
+    
+    sorted.forEach(item => {
+      if (!grouped[item.category]) {
+        grouped[item.category] = [];
+      }
+      grouped[item.category].push(item);
+    });
+    
+    return grouped;
   }, [items]);
 
   const handleSummarize = async () => {
@@ -328,38 +338,43 @@ export default function ReportsPage() {
           </h3>
         </div>
 
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black' }}>
-          <thead>
-            <tr>
-              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '10%' }}>Qty</th>
-              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '40%' }}>Particulars</th>
-              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Date of Acquisition</th>
-              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Remarks</th>
-              <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '20%' }}>Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedItemsForPdf.length > 0 ? sortedItemsForPdf.map((item) => (
-              <tr key={item.id}>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>{item.quantity}</td>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>{item.name}</td>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>
-                  {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 'N/A'}
-                </td>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}></td>
-                <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
-                  ₱{(item.quantity * (item.cost || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </td>
-              </tr>
-            )) : (
-              <tr>
-                <td colSpan={5} style={{ border: '1px solid black', padding: '20px', textAlign: 'center', fontSize: '11px', fontStyle: 'italic' }}>
-                  No inventory data available for audit.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        {Object.keys(groupedItemsForPdf).length > 0 ? Object.entries(groupedItemsForPdf).map(([category, catItems]) => (
+          <div key={category} style={{ marginBottom: '30px' }}>
+            <h4 style={{ fontSize: '12px', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '8px', borderBottom: '2px solid black', paddingBottom: '2px' }}>
+              Category: {category}
+            </h4>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black', marginBottom: '10px' }}>
+              <thead>
+                <tr>
+                  <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '10%' }}>Qty</th>
+                  <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '40%' }}>Particulars</th>
+                  <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Date of Acquisition</th>
+                  <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '15%' }}>Remarks</th>
+                  <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '20%' }}>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {catItems.map((item) => (
+                  <tr key={item.id}>
+                    <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>{item.quantity}</td>
+                    <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>{item.name}</td>
+                    <td style={{ border: '1px solid black', padding: '6px', textAlign: 'center', fontSize: '11px' }}>
+                      {item.acquisitionDate ? new Date(item.acquisitionDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 'N/A'}
+                    </td>
+                    <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}></td>
+                    <td style={{ border: '1px solid black', padding: '6px', textAlign: 'left', fontSize: '11px' }}>
+                      ₱{(item.quantity * (item.cost || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )) : (
+          <div style={{ border: '1px solid black', padding: '20px', textAlign: 'center', fontSize: '11px', fontStyle: 'italic' }}>
+            No inventory data available for audit.
+          </div>
+        )}
 
         <div style={{ marginTop: '40px', fontSize: '11px' }}>
           <p>Certified Correct by:</p>
