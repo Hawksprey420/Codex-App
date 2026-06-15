@@ -326,24 +326,22 @@ export default function ReportsPage() {
           <p style={{ fontSize: '12px' }}>I. Supplies Count Sheet</p>
         </div>
         
-        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-          <h2 style={{ fontSize: '14px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
-            University Student Government - Tiniguiban Heights
-          </h2>
-          <h1 style={{ fontSize: '14px', fontWeight: 'bold', textTransform: 'uppercase', margin: '5px 0' }}>
-            SUPPLIES COUNT SHEET
-          </h1>
-          <h3 style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
-            2nd Sem A.Y. 2025-2026
-          </h3>
-        </div>
-
         {Object.keys(groupedItemsForPdf).length > 0 ? Object.entries(groupedItemsForPdf).map(([category, catItems]) => (
-          <div key={category} style={{ marginBottom: '30px' }}>
-            <h4 style={{ fontSize: '12px', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '8px', borderBottom: '2px solid black', paddingBottom: '2px' }}>
-              Category: {category}
-            </h4>
-            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black', marginBottom: '10px' }}>
+          <div key={category} style={{ marginBottom: '40px', pageBreakAfter: 'always' }}>
+            {/* Full Category Header */}
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <h2 style={{ fontSize: '14px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
+                University Student Government - Tiniguiban Heights
+              </h2>
+              <h1 style={{ fontSize: '14px', fontWeight: 'bold', textTransform: 'uppercase', margin: '5px 0' }}>
+                {category} COUNT SHEET
+              </h1>
+              <h3 style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: '#fde047', display: 'inline-block', padding: '4px 20px', margin: '5px 0' }}>
+                2nd Sem A.Y. 2025-2026
+              </h3>
+            </div>
+
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black', marginBottom: '20px' }}>
               <thead>
                 <tr>
                   <th style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', width: '10%' }}>Qty</th>
@@ -369,18 +367,18 @@ export default function ReportsPage() {
                 ))}
               </tbody>
             </table>
+
+            <div style={{ marginTop: '30px', fontSize: '11px' }}>
+              <p>Certified Correct by:</p>
+              <div style={{ marginTop: '30px', width: '200px', borderBottom: '1px solid black' }}></div>
+              <p style={{ marginTop: '5px' }}>Signature Over Printed Name</p>
+            </div>
           </div>
         )) : (
           <div style={{ border: '1px solid black', padding: '20px', textAlign: 'center', fontSize: '11px', fontStyle: 'italic' }}>
             No inventory data available for audit.
           </div>
         )}
-
-        <div style={{ marginTop: '40px', fontSize: '11px' }}>
-          <p>Certified Correct by:</p>
-          <div style={{ marginTop: '30px', width: '200px', borderBottom: '1px solid black' }}></div>
-          <p style={{ marginTop: '5px' }}>Signature Over Printed Name</p>
-        </div>
       </div>
     </DashboardLayout>
   );
