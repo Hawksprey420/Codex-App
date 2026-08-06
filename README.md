@@ -2,8 +2,8 @@
 
 Codex is a modern, responsive inventory management application built for organizations to track physical assets, manage user roles, and generate AI-powered insights.
 
-## Repository
-**[https://github.com/Mitsuozu/Codex-App](https://github.com/Mitsuozu/Codex-App)**
+## Web App
+**[https://studio--studio-6284912359-1f627.us-central1.hosted.app/login)**
 
 ## Tech Stack
 
