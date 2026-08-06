@@ -2,6 +2,9 @@
 
 Codex is a modern, responsive inventory management application built for organizations to track physical assets, manage user roles, and generate AI-powered insights.
 
+## Repository
+**[https://github.com/Mitsuozu/Codex-App](https://github.com/Mitsuozu/Codex-App)**
+
 ## Tech Stack
 
 - **Framework**: [Next.js 15](https://nextjs.org/) (App Router)
@@ -16,7 +19,7 @@ Codex is a modern, responsive inventory management application built for organiz
 
 - **Inventory Management**: Full CRUD operations for organizational assets.
 - **Role-Based Access Control**: Admins, Inventory Officers, and Viewers.
-- **AI Advisor**: Smart recommendations for reordering items and disposal.
+- **AI Advisor**: Smart recommendations for reordering points and disposal.
 - **Reporting & Analytics**: Real-time activity logs and formal PDF audit sheets grouped by category.
 - **Mobile Optimized**: Fully responsive interface for on-the-go inventory checks.
 
@@ -24,7 +27,7 @@ Codex is a modern, responsive inventory management application built for organiz
 
 1. **Clone the repository**:
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/Mitsuozu/Codex-App.git
    ```
 
 2. **Install dependencies**:
@@ -40,5 +43,17 @@ Codex is a modern, responsive inventory management application built for organiz
    npm run dev
    ```
 
+## Push to GitHub
+If you are initializing this locally for the first time, run these commands in your terminal:
+
+```bash
+git init
+git add .
+git commit -m "Initial commit: Codex Inventory System"
+git remote add origin https://github.com/Mitsuozu/Codex-App.git
+git branch -M main
+git push -u origin main
+```
+
 ## Firebase Security Rules
-This project uses Role-Based Access Control (RBAC) enforced via Firestore Security Rules. Ensure your `roles_admins` and `roles_inventory_officers` collections are configured to grant appropriate permissions.
+This project uses Role-Based Access Control (RBAC) enforced via Firestore Security Rules. Ensure your `roles_admins`, `roles_inventory_officers`, and `roles_viewers` collections are configured to grant appropriate permissions.
