@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codex Phase Handoff"
+  short_description: "Resume and hand off Codex phases safely"
+  default_prompt: "Use $codex-phase-handoff to inspect and resume the active Codex implementation phase."
+policy:
+  allow_implicit_invocation: true
