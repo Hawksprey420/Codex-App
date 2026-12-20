@@ -2,9 +2,13 @@
 
 Codex is a modern, responsive inventory management application built for organizations to track physical assets, manage user roles, and generate AI-powered insights.
 
+## Original developer
+
+[Daven Villar (@Mitsuozu)](https://github.com/Mitsuozu), former Property Custodian
+of the PalSU University Student Government, developed the [original Codex inventory system](https://github.com/Mitsuozu/Codex-App).
+
 ## Development and releases
 
-[Mitsuozu](https://github.com/Mitsuozu/Codex-App) maintains the upstream base.
 [Hawksprey420](https://github.com/Hawksprey420/Codex-App) is the development and
 alpha preview fork. [PalSU-USG](https://github.com/PalSU-USG/Codex-App) is the
 official production repository. Review each release candidate separately.

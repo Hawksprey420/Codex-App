@@ -1,5 +1,13 @@
 # Codex engineering workflow
 
+## Project history
+
+[Daven Villar (@Mitsuozu)](https://github.com/Mitsuozu), former Property Custodian
+of the PalSU University Student Government, developed the original application.
+Both forks share [upstream commit c0c25e7](https://github.com/Mitsuozu/Codex-App/commit/c0c25e772d9e0cc777099e841d95089ff061c138)
+as the baseline for this workflow. Preserve the original attribution when promoting
+changes from the alpha fork to the official repository.
+
 ## Integration and release
 
 | Repository | Responsibility | Integration |
