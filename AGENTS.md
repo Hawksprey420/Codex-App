@@ -3,6 +3,22 @@
 Read [the workflow](docs/engineering-workflow.md) before editing. For ongoing work,
 resume from [the current checkpoint](plans/current.md) and inspect Git first.
 
+## Task routing
+
+Start with the [handoff reminder](.agents/skills/codex-handoff-reminder/SKILL.md)
+and [task guide](docs/agents/skills.md). Use [phase recovery](.agents/skills/codex-phase-handoff/SKILL.md)
+for planned phases. Read the [commit guide](.agents/skills/conventional-commits/SKILL.md)
+before preparing a commit. Review [domain questions](docs/agents/domain.md) before
+changing inventory behavior. Follow [issue conventions](docs/agents/issue-tracker.md)
+when tracking work.
+
+For provider changes, read the [transition guide](docs/provider-transition.md).
+Compare the source implementation and target contracts separately. Use the relevant
+database, deployment and AI guides. Never infer a live service from installed skills.
+For UI work, check hierarchy, wording, keyboard use, mobile reflow and browser evidence.
+Run the [repository checks](docs/agents/skills.md#verify-from-the-repository-root)
+after changing skill packages or the phase workflow.
+
 ## Establish scope
 
 - Identify the checkout, target repository, branch, base SHA and existing changes.

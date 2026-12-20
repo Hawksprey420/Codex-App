@@ -16,7 +16,15 @@ official production repository. Review each release candidate separately.
 Start with [engineering instructions](AGENTS.md), the [contribution and release
 workflow](docs/engineering-workflow.md) and [current checkpoint](plans/current.md).
 
-## Tech Stack
+## Engineering tools
+
+The [task guide](docs/agents/skills.md) maps 17 repository skills to their supporting
+files. Start a new session with the [phase index](plans/INDEX.md). Run
+`python scripts/check_skills.py` to check discovery and references.
+
+## Current stack
+
+Provider changes are planned separately. See the [transition checklist](docs/provider-transition.md).
 
 - **Framework**: [Next.js 15](https://nextjs.org/) (App Router)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)

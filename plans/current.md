@@ -8,7 +8,9 @@ features, deployments and visibility changes are outside this change.
 Check live refs before resuming. See the [release path](../docs/engineering-workflow.md).
 
 **Decision** · Develop in Hawksprey420. Promote a fixed candidate through USG review.
-The original project remains upstream. No automatic synchronization.
+The original project remains upstream. No automatic synchronization. Provider replacement is planned separately.
+
+[Phase index](INDEX.md) · [Engineering checkpoint](phase-00-checkpoint.md) · [Task guide](../docs/agents/skills.md)
 
 **Evidence** · Inspected package scripts, Next configuration, Firebase initialization
 and Firestore rules. No runtime verification is claimed. Record review results
@@ -17,4 +19,4 @@ and the candidate SHA in the PR.
 **Open risks** · The inherited Firebase fallback points at the original project.
 Confirm environment isolation and review role provisioning before real data use.
 
-**Next action** · Review the engineering-only candidate against the USG base.
+**Next action** · Review the skill inventory and candidate diff before closing Phase 00.

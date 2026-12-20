@@ -25,3 +25,10 @@ For UI work, include mobile and keyboard checks.
 ## Review
 
 Record unresolved decisions, remaining risks and the next action.
+
+## Engineering handoff
+
+- Link the active checkpoint and identify the next action for ongoing work.
+- For skill updates, record discovery, phase tests and missing prerequisites.
+- For provider work, name the source and target environments, parity evidence,
+  permission checks, reconciliation and rollback decision.

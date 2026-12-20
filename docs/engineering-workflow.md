@@ -8,6 +8,14 @@ Both forks share [upstream commit c0c25e7](https://github.com/Mitsuozu/Codex-App
 as the baseline for this workflow. Preserve the original attribution when promoting
 changes from the alpha fork to the official repository.
 
+## Commits
+
+Apply the [commit guide](../.agents/skills/conventional-commits/SKILL.md) to the
+actual staged change. Use fix for a correction with its regression, feat for new
+behavior, test for test-only work, docs for guidance, and chore for tooling upkeep.
+Keep the subject imperative and specific. Record compatibility, migration and
+observed checks in the body where material. Preserve original authorship.
+
 ## Integration and release
 
 | Repository | Responsibility | Integration |
@@ -84,6 +92,23 @@ Keep [current work](../plans/current.md) short. For sustained work, add a linked
 task note using [the handoff template](../plans/template.md). Update decisions
 in place and link detailed evidence only once. Resume from the last verified
 revision and one concrete next action.
+
+## Security boundaries
+
+For each affected operation, document actor, resource, scope and enforcement point.
+Exercise allowed and denied reads and writes with synthetic users. Cover stale roles,
+cross-user access, client-controlled identity fields, partial failure and retries.
+Keep privileged credentials server-side. Verify protected exports, logs and cache
+behavior independently of page visibility. For a migration use the
+[provider transition checklist](provider-transition.md).
+
+## Independent review
+
+Check the requested scope against the whole diff, reproduce the critical case,
+then inspect compatibility, failure handling and recovery. For a regression test,
+verify the failing baseline and the corrected result against the same fixture.
+Record the triggering input, affected file, impact and correction. Identify
+self-review explicitly. Keep unresolved findings visible when promoting a candidate.
 
 ## Practice sources
 

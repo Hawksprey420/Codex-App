@@ -49,3 +49,11 @@ ui-debug*.log
 .env.*
 !.env.example
 !.env.*.example
+
+# Local engineering checks
+.ui-check/
+__pycache__/
+*.py[cod]
+.supabase/
+supabase/.temp/
+supabase/.branches/
