@@ -35,3 +35,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local worktrees, Firebase emulator state and private working data
+.worktrees/
+.firebase/
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+/private-data/
+/local-exports/
+*.service-account.json
+*firebase-adminsdk*.json
+.env.*
+!.env.example
+!.env.*.example
