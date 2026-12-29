@@ -1,11 +1,10 @@
 # Current checkpoint
 
-**Phase 01 · Shared contracts** · [Plan](phase-01-contracts-plan.md) · [Evidence](phase-01-checkpoint.md) · [Index](INDEX.md)
+**29 December 2026 · Phase 01 complete.** The [handoff](phase-01-handoff.md)
+records owner approval for development, offline evidence and remaining risks.
+See the [phase index](INDEX.md), [identity decision](../docs/workspace-sso.md)
+and [shared contracts](../docs/shared-contracts.md).
 
-The [Binturong comparison](../docs/workspace-sso.md) establishes the proposed
-Google Workspace sign-in flow and independent Codex membership checks.
-The application still uses Firebase. Keep the original project isolated.
-
-**Next action** · Establish whether the proposed server integration exposes
-trustworthy Workspace membership evidence in an isolated environment.
-Record the result before choosing the session service.
+**Next action** · Prepare Phase 02 identity tests for the Google credential
+exchange and proof-bound Supabase sessions. Keep the inherited Firebase
+configuration isolated. The live application still uses Firebase.

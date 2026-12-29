@@ -1,7 +1,7 @@
 ---
 artifact: phase-checkpoint
 phase: 1
-status: in_progress
+status: superseded
 sequence: 1
 plan: plans/phase-01-contracts-plan.md
 head_commit: 6ea7369f45d1741ff60252e1d136f0f42e9db7ce
@@ -10,6 +10,8 @@ updated_at: 2026-12-29
 ---
 
 # Phase 01 · Identity and shared contracts
+
+Historical opening snapshot. See the [final handoff](phase-01-handoff.md) for the decisions and exit evidence.
 
 ## Completed Tasks
 
