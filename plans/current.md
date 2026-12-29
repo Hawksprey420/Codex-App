@@ -10,6 +10,10 @@ Check live refs before resuming. See the [release path](../docs/engineering-work
 **Decision** · Develop in Hawksprey420. Promote a fixed candidate through USG review.
 The original project remains upstream. No automatic synchronization. Provider replacement is planned separately.
 
+**2026-12-29 · Architecture** · The [master plan](master.md) at the working tree based on
+e95f231 records Google Workspace, mobile research, both ACPs and MCP. The earlier checkpoint predates the merge.
+Architecture planning leaves Phase 00 open. No provider migration or runtime change.
+
 [Phase index](INDEX.md) · [Engineering checkpoint](phase-00-checkpoint.md) · [Task guide](../docs/agents/skills.md)
 
 **Evidence** · Inspected package scripts, Next configuration, Firebase initialization
