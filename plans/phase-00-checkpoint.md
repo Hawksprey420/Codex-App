@@ -1,7 +1,7 @@
 ---
 artifact: phase-checkpoint
 phase: 0
-status: in_progress
+status: superseded
 sequence: 1
 plan: plans/phase-00-engineering-plan.md
 head_commit: 9951d0c1055e5f3a193618a9d316cb18d75d8beb
@@ -10,6 +10,8 @@ updated_at: 2026-12-21
 ---
 
 # Phase 00 review
+
+Historical pre-merge snapshot. See the [final review](phase-00-handoff.md) for closure.
 
 ## Completed Tasks
 Adapted the task guide, source packages and handoff tools. Preserved Genkit.
