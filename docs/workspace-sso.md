@@ -2,7 +2,7 @@
 
 **Phase 01 design review · 29 December 2026**
 Google Workspace is the institutional identity provider. Supabase Auth is the
-candidate session service. Codex still uses the [Firebase popup](../src/firebase/non-blocking-login.tsx)
+selected development session service. Codex still uses the [Firebase popup](../src/firebase/non-blocking-login.tsx)
 and [Firestore permissions](../firestore.rules). These proposed changes have no
 effect on current access.
 
@@ -46,33 +46,67 @@ Never accept a Binturong cookie, Payload role or Firebase profile as a Codex gra
 
 | Boundary | Required behavior |
 | --- | --- |
-| Start | Check origin and use a configured callback per environment. Reject untrusted hosts. Keep OAuth state and verifier bound to the initiating client. |
+| Start | Allow only configured origins and bind the one-time challenge to the initiating client. |
 | Verify | Validate the issuer, audience, expiry and subject for the token being consumed. Require provider-verified Google identity and trustworthy Workspace membership evidence. |
 | Link | Map a verified issuer and subject to an internal person. Keep Google and Supabase subjects in separate namespaces. Review legacy UID links explicitly. A renamed or recycled email cannot transfer privileges. |
 | Enroll | Record at most one pending request per identity and organization. An authorized administrator assigns organization, role and term. No self-grant or hardcoded administrator address. |
 | Authorize | Resolve active membership on protected operations, including refresh, evidence access, queued jobs and writes. Enforce row and object policies. Deny expired or disabled users. |
 | End | Clear Codex cookies and revoke the local session. Report revocation failure without logging credentials. Do not promise logout from Google or other apps. |
 
-### Open decision · proving Workspace membership
+### Decision · verify the Google credential before issuing Codex access
 
-Binturong sends `hd` to the account chooser and compares the verified email
-domain. Its reviewed verifier does not check the signed Google `hd` claim.
-[Google's OpenID Connect guidance](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo)
-distinguishes the request hint from the returned claim. A Supabase session token
-and a Google ID token have different issuers and audiences.
+Use Google Identity Services and the Supabase **ID token** flow on the server.
+The Binturong redirect flow supplies an account chooser hint and checks a verified
+email domain. Its reviewed verifier does not establish the signed Google `hd` claim.
+A Supabase access token, Google API access token, editable user metadata or email
+suffix cannot replace the original Google ID token for this check.
 
-Before selecting the session integration, demonstrate how the server can verify
-the configured hosted domain from a validated Google assertion or equivalent
-trusted institutional source. Use an isolated test tenant. Record only claim
-availability and pass or fail outcomes. Never store raw tokens in test evidence.
-If the integration cannot supply this proof, deny enrollment and revisit the
-provider flow. An email suffix or editable profile field cannot substitute.
+1. Start a short-lived, single-use challenge bound to the initiating browser and
+   configured environment. Check the origin and CSRF binding on credential POST.
+   Send Google the lowercase hexadecimal SHA-256 digest of the random nonce.
+   Keep its raw value server-side. Consume the challenge atomically.
+2. Send the Google Identity Services credential over HTTPS to the Codex server.
+   Use [Google's supported verifier](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+   with the expected client ID for that environment. Verify signature, issuer,
+   audience and expiry. Check the returned nonce against the challenge digest,
+   require a nonempty subject and verified email, and compare the signed `hd`
+   exactly with the configured Workspace domain. Fail closed on missing configuration,
+   missing claims, mismatch, replay or verifier failure. Keep issuer and subject
+   as the identity key even if the address changes.
+3. Only after those checks call
+   [Supabase Auth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+   with `signInWithIdToken({ provider: 'google', token: credential, nonce: rawNonce })`
+   from the server. Keep nonce verification enabled. Do not accept a second credential
+   or an existing client session as the exchange result.
+4. Verify the returned Supabase session for the expected project. Match the
+   provider identity to the verified Google subject using trusted Auth data.
+   Require the expected Google provider, Supabase user and a unique internal
+   mapping. Quarantine conflicts for review. Never auto-link by email. Confirm
+   the provider subject field and linking behavior in Phase 02 before enabling access.
+5. Store short-lived, server-written verification evidence keyed to the Supabase
+   user and [session ID](https://supabase.com/docs/guides/auth/sessions), mapped
+   person and domain. Limit validity to the Google assertion expiry or an earlier
+   policy cutoff. Keep credentials out of logs and persistent evidence. Issue
+   secure HTTP-only, SameSite=Lax web cookies in production. A pending request
+   gives no inventory access.
+6. Require the live session, matching unexpired evidence and current membership
+   at the API, database and private storage boundaries. Default-deny direct
+   Supabase sessions without proof, even for a previously approved person.
+   Only trusted server code can write proof. Refresh cannot extend its expiry.
+   Reauthenticate when proof expires. Revoke proof on logout before local cleanup.
+   Reject queued operations after revocation.
+
+Phase 02 must verify the actual exchange and row policies with isolated accounts.
+If the subject binding or session evidence cannot be enforced, stop enrollment
+and revisit the integration. Never downgrade to a domain hint.
 
 ## Acceptance matrix for isolated tests
 
 | Synthetic case | Expected result |
 | --- | --- |
-| Unrecognized origin, wrong callback host or mismatched verifier | Reject before granting a session |
+| Unrecognized origin, untrusted host or mismatched challenge | Reject before granting a session |
+| Valid Google proof and matching active grant | Permit only the assigned operation and organization |
+| Direct Supabase login, mismatched identity, replayed nonce or refreshed session with expired proof | Deny protected reads and writes including direct database and storage access |
 | Campus-looking email with missing or wrong hosted-domain proof | Deny enrollment and access |
 | Valid Google account, mismatched Auth subject or unverified identity | Deny access |
 | Verified identity with no Codex membership, repeated sign-in | One pending request, no protected data |
