@@ -5,5 +5,6 @@
 | Phase | Plan | Checkpoint | Final handoff |
 | --- | --- | --- | --- |
 | 00 · complete | [Engineering baseline](phase-00-engineering-plan.md) | [Review](phase-00-checkpoint.md) | [Complete](phase-00-handoff.md) |
+| 01 · active | [Shared contracts](phase-01-contracts-plan.md) | [In progress](phase-01-checkpoint.md) | Pending |
 
-No active phase, plan or checkpoint. The latest handoff is Phase 00. Phase 01 (shared contracts) is permitted and has not started.
+Phase 00 is the latest completed handoff. Phase 01 is active. Phase 02 requires a completed Phase 01 handoff.

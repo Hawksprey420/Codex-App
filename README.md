@@ -1,59 +1,88 @@
-# Codex | Organizational Inventory System
+<p align="center">
+  <img src="./.idx/icon.png" width="96" height="96" alt="">
+</p>
 
-Codex is a modern, responsive inventory management application built for organizations to track physical assets, manage user roles, and generate AI-powered insights.
+<h1 align="center">Codex</h1>
 
-## Original developer
+<p align="center">
+  <strong>Inventory for the PalSU University Student Government</strong><br>
+  Track supplies, follow equipment loans and prepare for officer turnover.
+</p>
 
-[Daven Villar (@Mitsuozu)](https://github.com/Mitsuozu), former Property Custodian
-of the PalSU University Student Government, developed the [original Codex inventory system](https://github.com/Mitsuozu/Codex-App).
+<p align="center">
+  <a href="#a-projector-loan">Officer walkthrough</a> ·
+  <a href="#local-development">Local setup</a> ·
+  <a href="plans/master.md">Architecture</a> ·
+  <a href="plans/current.md">Current work</a>
+</p>
 
-## Development and releases
+---
 
-[Hawksprey420](https://github.com/Hawksprey420/Codex-App) is the development and
-alpha preview fork. [PalSU-USG](https://github.com/PalSU-USG/Codex-App) is the
-official production repository. Review each release candidate separately.
+## A projector loan
 
-Start with [engineering instructions](AGENTS.md), the [contribution and release
-workflow](docs/engineering-workflow.md) and [current checkpoint](plans/current.md).
+An officer needs a projector for an event. Where is it stored, who took it and did it come back?
 
-## Engineering tools
+| Step | Where to go | What to record |
+| --- | --- | --- |
+| **1 · Locate** | [Inventory](src/app/inventory/page.tsx) | Check the location, available quantity and condition. |
+| **2 · Lend** | [Transactions](src/app/transactions/page.tsx) → **Borrow** | Enter the quantity. Put the borrower and event in **Notes** so the next officer can distinguish the borrower from the person who logged the loan. |
+| **3 · Return** | Original loan → **Return** | Use this when the full quantity comes back. Codex links the return to the original loan. |
+| **4 · Hand over** | [Reports](src/app/reports/page.tsx) | Export the activity log as CSV or download the audit PDF grouped by category. |
 
-The [task guide](docs/agents/skills.md) maps 17 repository skills to their supporting
-files. Start a new session with the [phase index](plans/INDEX.md). Run
-`python scripts/check_skills.py` to check discovery and references.
+For supplies that get used up, choose **Issue/Use**. The [dashboard](src/app/dashboard/page.tsx)
+shows low stock and recent activity. The [AI Advisor](src/app/advisor/page.tsx)
+offers reorder and disposal suggestions.
 
-## Current stack
+## What runs today
 
-Provider changes are planned separately. See the [transition checklist](docs/provider-transition.md).
+| Area | Implementation |
+| --- | --- |
+| Interface | Next.js 15 App Router · TypeScript · Tailwind CSS · shadcn/ui |
+| Sign-in and records | [Firebase Authentication](src/app/login/page.tsx) · [Cloud Firestore](firestore.rules) |
+| Recommendations | [Genkit and Gemini 2.5 Flash](src/ai/genkit.ts) |
+| Reports | CSV exports and PDF audit sheets with html2pdf.js |
 
-- **Framework**: [Next.js 15](https://nextjs.org/) (App Router)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **UI Components**: [Shadcn UI](https://ui.shadcn.com/)
-- **Backend/Database**: [Firebase Firestore](https://firebase.google.com/products/firestore)
-- **Authentication**: [Firebase Authentication](https://firebase.google.com/products/auth)
-- **AI Integration**: [Genkit](https://firebase.google.com/docs/genkit) (Gemini 2.5)
-- **Reporting**: [html2pdf.js](https://github.com/eKoopmans/html2pdf.js) for Audit PDF generation
+### On the roadmap
 
-## Key Features
-
-- **Inventory Management**: Full CRUD operations for organizational assets.
-- **Role-Based Access Control**: Admins, Inventory Officers, and Viewers.
-- **AI Advisor**: Smart recommendations for reordering points and disposal.
-- **Reporting & Analytics**: Real-time activity logs and formal PDF audit sheets grouped by category.
-- **Mobile Optimized**: Fully responsive interface for on-the-go inventory checks.
+[Phase 01](plans/phase-01-contracts-plan.md) defines how [Google Workspace sign-in](docs/workspace-sso.md)
+and officer permissions should work. The [master plan](plans/master.md) also covers
+mobile receipt capture, human review and agent workflows. These are design targets.
+The current Google button still uses Firebase.
 
 ## Local development
 
+Install Git, Node.js and npm. To work from this development branch, run
+
 ```sh
-git clone https://github.com/Hawksprey420/Codex-App.git
+git clone --branch dev/local-setup https://github.com/Hawksprey420/Codex-App.git
 cd Codex-App
 npm ci
 ```
 
-Before using the app, verify the Firebase project selected by
-`src/firebase/index.ts` and its fallback in `src/firebase/config.ts`.
-Use an isolated development project with synthetic data. Cloning this fork
-does not provision a separate backend. Keep any required AI key in local
-configuration. Never commit credentials.
+> [!IMPORTANT]
+> **Check the Firebase project before starting the app.** The [initializer](src/firebase/index.ts)
+> can fall back to the [original project configuration](src/firebase/config.ts).
+> Use an isolated development project and synthetic data. Keep credentials and AI keys out of Git.
 
-Run `npm run dev` to start the app on port 9002. See the workflow for checks.
+```sh
+npm run dev
+```
+
+Open [localhost:9002](http://localhost:9002). Run `npm run typecheck` separately.
+The [engineering workflow](docs/engineering-workflow.md) explains the checks for each change.
+
+## Development and releases
+
+[Daven Villar (@Mitsuozu)](https://github.com/Mitsuozu), former Property Custodian of the
+PalSU University Student Government, developed the [original Codex application](https://github.com/Mitsuozu/Codex-App).
+Both forks share [this upstream revision](https://github.com/Mitsuozu/Codex-App/commit/c0c25e772d9e0cc777099e841d95089ff061c138).
+
+[Hawksprey420](https://github.com/Hawksprey420/Codex-App) hosts development and alpha previews.
+[PalSU-USG](https://github.com/PalSU-USG/Codex-App) maintains the official repository.
+Promote reviewed revisions through the [release procedure](docs/engineering-workflow.md#integration-and-release).
+
+| For maintainers | Start here |
+| --- | --- |
+| Resume work | [Checkpoint](plans/current.md) · [Phase index](plans/INDEX.md) |
+| Change inventory behavior | [Domain questions](docs/agents/domain.md) · [Provider transition](docs/provider-transition.md) |
+| Set up an agent | [Instructions](AGENTS.md) · [Skills and verification](docs/agents/skills.md) |
