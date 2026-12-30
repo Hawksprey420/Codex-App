@@ -37,6 +37,7 @@ export type ReportSummariesOutput = z.infer<typeof ReportSummariesOutputSchema>;
 export async function summarizeReport(
   input: ReportSummariesInput
 ): Promise<ReportSummariesOutput> {
+  if (process.env.CODEX_AUTH_MODE === 'workspace') throw new Error('Legacy advisor disabled');
   return aiReportSummariesFlow(input);
 }
 

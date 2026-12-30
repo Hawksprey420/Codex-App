@@ -1,10 +1,11 @@
 # Google Workspace sign-in for Codex
 
-**Phase 01 design review · 29 December 2026**
-Google Workspace is the institutional identity provider. Supabase Auth is the
-selected development session service. Codex still uses the [Firebase popup](../src/firebase/non-blocking-login.tsx)
-and [Firestore permissions](../firestore.rules). These proposed changes have no
-effect on current access.
+**Phase 02 · Local implementation** · [Setup and test procedure](workspace-setup.md)
+
+Workspace mode uses [server-side verification](../src/auth/google.ts) and Supabase Auth.
+Legacy mode retains the [Firebase popup](../src/firebase/non-blocking-login.tsx) and
+[Firestore permissions](../firestore.rules). Workspace mode has no inventory access
+until the data migration. Hosted checks covered pending enrollment, an approved sign-in, reload and logout.
 
 ## What Binturong does
 
@@ -99,6 +100,18 @@ suffix cannot replace the original Google ID token for this check.
 Phase 02 must verify the actual exchange and row policies with isolated accounts.
 If the subject binding or session evidence cannot be enforced, stop enrollment
 and revisit the integration. Never downgrade to a domain hint.
+
+## Institutional superadmin
+
+An organization may appoint a superadmin for a finite term or until revoked.
+Only this role may use PostgreSQL infinity for the membership end. A missing
+end date never authorizes access. To change a permanent grant to another role,
+set a finite end in the same update. Disabling the membership blocks the next
+access check. Session and Google proof lifetimes stay unchanged.
+
+The role is scoped to the organization. It confers no Firestore permissions,
+stock authority or Supabase project administration. Phase 02 displays the
+role only. No email address or automatic promotion is built into sign-in.
 
 ## Acceptance matrix for isolated tests
 

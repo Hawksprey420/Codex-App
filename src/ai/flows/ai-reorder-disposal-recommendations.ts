@@ -126,5 +126,6 @@ const aiReorderDisposalRecommendationsFlow = ai.defineFlow(
 export async function aiReorderDisposalRecommendations(
   input: AiReorderDisposalRecommendationsInput
 ): Promise<AiReorderDisposalRecommendationsOutput> {
+  if (process.env.CODEX_AUTH_MODE === 'workspace') throw new Error('Legacy advisor disabled');
   return aiReorderDisposalRecommendationsFlow(input);
 }

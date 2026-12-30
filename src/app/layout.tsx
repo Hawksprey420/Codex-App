@@ -4,6 +4,9 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 
+// Choose the authentication provider at request time, before legacy pages render.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Codex | Organizational Inventory',
   description: 'A modern inventory management system for organizations.',
@@ -28,10 +31,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <FirebaseClientProvider>
-            {children}
-            <Toaster />
-          </FirebaseClientProvider>
+          {process.env.CODEX_AUTH_MODE === 'workspace' ? children : (
+            <FirebaseClientProvider>{children}</FirebaseClientProvider>
+          )}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
