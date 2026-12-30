@@ -42,16 +42,16 @@ offers reorder and disposal suggestions.
 | Recommendations | [Genkit and Gemini 2.5 Flash](src/ai/genkit.ts) |
 | Reports | CSV exports and PDF audit sheets with html2pdf.js |
 
-### On the roadmap
+### Workspace sign-in · Phase 02
 
-[Phase 01](plans/phase-01-contracts-plan.md) defines how [Google Workspace sign-in](docs/workspace-sso.md)
-and officer permissions should work. The [master plan](plans/master.md) also covers
-mobile receipt capture, human review and agent workflows. These are design targets.
-The current Google button still uses Firebase.
+[Workspace mode](docs/workspace-setup.md) uses Google Identity Services, server-side
+hosted-domain verification and Supabase Auth. It shows staff access status only.
+The features above remain in legacy Firebase mode. See the [verification status](plans/phase-02-handoff.md)
+and [inventory migration plan](plans/master.md).
 
 ## Local development
 
-Install Git, Node.js and npm. To work from this development branch, run
+Install Git, Node.js 22 and npm. To work from this development branch, run
 
 ```sh
 git clone --branch dev/local-setup https://github.com/Hawksprey420/Codex-App.git
@@ -60,7 +60,7 @@ npm ci
 ```
 
 > [!IMPORTANT]
-> **Check the Firebase project before starting the app.** The [initializer](src/firebase/index.ts)
+> **Choose the auth mode before starting the app.** For Workspace development, follow the [isolated setup](docs/workspace-setup.md). Without Workspace mode, check the Firebase project first. The [initializer](src/firebase/index.ts)
 > can fall back to the [original project configuration](src/firebase/config.ts).
 > Use an isolated development project and synthetic data. Keep credentials and AI keys out of Git.
 

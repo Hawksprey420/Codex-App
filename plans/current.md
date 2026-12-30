@@ -1,10 +1,13 @@
 # Current checkpoint
 
-**29 December 2026 · Phase 01 complete.** The [handoff](phase-01-handoff.md)
-records owner approval for development, offline evidence and remaining risks.
-See the [phase index](INDEX.md), [identity decision](../docs/workspace-sso.md)
-and [shared contracts](../docs/shared-contracts.md).
+**Phase 02 complete for development · 31 December 2026.** The
+[handoff](phase-02-handoff.md) records hosted sign-in, isolated renewal and
+Storage checks, migration history repair and release limits.
+The application remains in separate Workspace and legacy Firebase modes.
 
-**Next action** · Prepare Phase 02 identity tests for the Google credential
-exchange and proof-bound Supabase sessions. Keep the inherited Firebase
-configuration isolated. The live application still uses Firebase.
+**Next action** · Prepare the Phase 03 inventory plan. Resolve actor retention
+before ledger references. Start with synthetic fixtures and verified opening
+counts. No inventory import or deployment is authorized.
+
+[Phase index](INDEX.md) · [ERDs](master.md#entity-relationship-diagrams)
+· [Thirty decisions](inventory-decisions.md)
