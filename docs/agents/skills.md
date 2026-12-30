@@ -24,6 +24,19 @@ run external installers, deploy, modify data or publish records.
 | Exercise an interface in a browser | [senior-frontend](../../.agents/skills/senior-frontend/SKILL.md) |
 | Check browser features and compatibility | [modern-web-guidance](../../.agents/skills/modern-web-guidance/SKILL.md) |
 
+## Codex reviewers
+
+Request a specific reviewer in a new Codex session opened at the repository root.
+
+- Ask [supabase_reviewer](../../.codex/agents/supabase_reviewer.toml) to check
+  sign-in denials, database grants and migration order before merging.
+- Ask [vercel_reviewer](../../.codex/agents/vercel_reviewer.toml) to check the
+  deployment target, commit and preview isolation before release.
+
+Both can review local files without a provider login. For hosted checks, name the
+authorized target and scope the parent session's MCP tools to inspection.
+Review instructions alone cannot enforce read-only access.
+
 ## Where these files came from
 
 - [Binturong dev snapshot](https://github.com/PalSU-USG/Binturong/tree/b6cf0072e2a5c04d31a20bbee087549e1913e35d/.agents/skills)
